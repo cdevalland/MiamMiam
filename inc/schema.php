@@ -207,6 +207,18 @@ function etapes_schema(): array
             ],
             'php' => 'remplir_groupes_de_depart',
         ],
+
+        3 => [
+            'titre' => 'Libellé Source « IGBA » renommé en « IG Bas »',
+            'sql'   => [
+                // Renomme seulement si « IG Bas » n'existe pas déjà dans le groupe Source
+                "UPDATE {p}libelles l JOIN {p}groupes g ON g.id = l.groupe_id
+                    SET l.nom = 'IG Bas'
+                  WHERE g.code = 'source' AND l.nom = 'IGBA'
+                    AND NOT EXISTS (SELECT 1 FROM (SELECT x.id FROM {p}libelles x JOIN {p}groupes y ON y.id = x.groupe_id
+                                                    WHERE y.code = 'source' AND x.nom = 'IG Bas') AS deja)",
+            ],
+        ],
     ];
 }
 
@@ -218,7 +230,7 @@ function remplir_groupes_de_depart(): void
         ['type',     'Type de plat', 'assiette', '#dff3e8', '#3aa66a', 1, 1, 0, [
             ['Entrée', 'plat-entree'], ['Plat', 'plat-plat'], ['Dessert', 'plat-dessert'], ['Soupe', 'plat-soupe'],
             ['Boisson', 'plat-boisson'], ['Sauce', 'plat-sauce'], ['Apéritif', 'plat-aperitif'], ['Petit-déj', 'plat-petit-dej']]],
-        ['source',   'Source',       'livres',   '#f3e3f3', '#a45aa8', 1, 1, 6, [['Marmiton', null], ['IGBA', null]]],
+        ['source',   'Source',       'livres',   '#f3e3f3', '#a45aa8', 1, 1, 6, [['Marmiton', null], ['IG Bas', null]]],
         ['regime',   'Régime',       'feuille',  '#e6f4d7', '#6b9d2f', 0, 0, 0, [
             ['Végétarien', null], ['Végan', null], ['Sans gluten', null], ['Sans lactose', null]]],
         ['saison',   'Saison',       'saison',   '#fff1c9', '#d69e00', 0, 0, 0, [
