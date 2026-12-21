@@ -19,13 +19,16 @@ $tuiles = [
   <h1 class="visuellement-cache">Accueil</h1>
   <nav class="tuiles" aria-label="Rubriques">
     <?php foreach ($tuiles as $t): ?>
-      <button type="button" class="tuile tuile--<?= e($t['id']) ?>"
-              data-bientot="<?= e($t['bientot'] ? $t['titre'] . ' : bientôt disponible.' : 'La page Recettes arrive à la prochaine étape.') ?>">
+      <?php if (!$t['bientot']): ?>
+      <a class="tuile tuile--<?= e($t['id']) ?>" href="<?= e($t['id']) ?>.php">
+      <?php else: ?>
+      <button type="button" class="tuile tuile--<?= e($t['id']) ?>" data-bientot="<?= e($t['titre'] . ' : bientôt disponible.') ?>">
+      <?php endif; ?>
         <?php if ($t['bientot']): ?><span class="tuile__badge">Bientôt</span><?php endif; ?>
         <img class="tuile__icone" src="assets/icones/3d/<?= e($t['icone']) ?>.webp" alt="" width="256" height="256">
         <span class="tuile__titre"><?= e($t['titre']) ?></span>
         <span class="tuile__detail"><?= e($t['detail']) ?></span>
-      </button>
+      <?= $t['bientot'] ? '</button>' : '</a>' ?>
     <?php endforeach; ?>
   </nav>
 </main>

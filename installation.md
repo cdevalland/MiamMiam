@@ -175,6 +175,21 @@ La connexion au site se fera par un lien (et un code à 6 chiffres) reçu par ma
 - [x] Page **Réglages** (`reglages.php`, engrenage) : prénom, « Partager mes recettes »,
   déconnexion de tous ses appareils, liens Membres et Installation pour les administrateurs.
 
+- [x] Recettes, première partie (PR « Formulaire d'une recette ») : étape 2 de la base,
+  formulaire `recette-modifier.php` (création et modification), fiche `recette.php`,
+  liste simple `recettes.php`. **Après la fusion, ouvrir `installation.php` et toucher
+  « Créer / mettre à jour les tables »** (un bandeau jaune le rappelle aux administrateurs).
+- [x] Photos : envoyées dans le dossier `photos/` du site (créé automatiquement, avec un
+  `.htaccess` qui y interdit tout script). Chaque photo est réduite dans le navigateur, puis
+  convertie par le serveur en WebP : une grande image (1600 px) et une vignette (480 px).
+  Ce dossier n'est pas dans Git et le déploiement n'y touche jamais : **il faut le sauvegarder
+  à part** (FileZilla) avec la base.
+
+Tables créées par l'étape 2 : `mm_groupes` et `mm_libelles` (groupes de libellés, remplis au
+départ avec Type de plat, Source, Régime, Saison, Occasion), `mm_recettes`,
+`mm_recettes_libelles`, `mm_ingredients` (lignes d'ingrédients analysées), `mm_photos`,
+`mm_notes` (une note par membre), `mm_cuisinees` (« je l'ai faite »), `mm_liens` (recettes liées).
+
 Tables créées par l'étape 1 : `mm_parametres`, `mm_utilisateurs`, `mm_jetons` (liens et codes,
 seule leur empreinte est gardée), `mm_appareils` (connexions d'environ 1 an),
 `mm_demandes` (pour limiter les envois de mails).
@@ -234,3 +249,4 @@ la partie correspondante existera.
 | 21/12/2026 | Premier déploiement réussi. Ajout de `inc/bdd.php` (connexion MySQL) et de la page `verification.php`. |
 | 21/12/2026 | `config.php` déposé sur le serveur ; page de vérification entièrement verte (connexion MySQL OK). |
 | 21/12/2026 | Page d'installation (tables `mm_…`, premier administrateur), connexion par lien magique et code à 6 chiffres, pages Membres et Réglages. |
+| 21/12/2026 | Étape 2 de la base (recettes, libellés, photos…), formulaire de création et de modification d'une recette avec photos, fiche recette simple. |
