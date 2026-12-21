@@ -1,0 +1,193 @@
+<?php
+/*
+ * Fiche d'une recette (recette.php?id=12).
+ */
+require __DIR__ . '/inc/init.php';
+require __DIR__ . '/inc/recettes.php';
+
+$moi = exiger_connexion();
+$id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
+$r = $id ? recette_charger($id, $moi) : null;
+if (!$r) {
+    http_response_code(404);
+    page_erreur('Cette recette n\'existe pas, ou elle n\'est pas partagée avec toi.', 'Recette');
+}
+$modifiable = peut_modifier($r, $moi);
+$aMoi = $r['utilisateur_id'] === $moi['id'];
+
+if (est_post() && csrf_ok() && ($_POST['action'] ?? '') === 'supprimer' && $modifiable) {
+    recette_supprimer($id);
+    aller('recettes.php?supprimee');
+}
+
+$ingredients = ingredients_analyser($r['ingredients']);
+$etapes = etapes_analyser($r['etapes']);
+$type = recette_type($r);
+$total = (int) $r['prep_min'] + (int) $r['cuisson_min'] + (int) $r['repos_min'];
+
+$liees = [];
+if ($r['liees_ids']) {
+    foreach ($r['liees_ids'] as $lid) {
+        if ($x = recette_charger($lid, $moi)) {
+            $liees[] = $x;
+        }
+    }
+}
+
+/** Texte avec liens cliquables et retours à la ligne. */
+function texte_riche(string $t): string
+{
+    $h = e($t);
+    $h = preg_replace('#\bhttps?://[^\s<]+#i', '<a class="lien" href="$0" target="_blank" rel="noopener">$0</a>', $h);
+    return nl2br($h);
+}
+
+$infos = [];
+if ($r['portions']) {
+    $infos[] = ['Pour', nombre_txt($r['portions']) . ' ' . ($r['portions_unite'] ?: '')];
+}
+foreach (['prep_min' => 'Préparation', 'cuisson_min' => 'Cuisson', 'repos_min' => 'Repos'] as $k => $nom) {
+    if ($r[$k]) {
+        $infos[] = [$nom, duree_txt($r[$k])];
+    }
+}
+if ($total && count($infos) > 2) {
+    $infos[] = ['Total', duree_txt($total)];
+}
+
+debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes.php']);
+?>
+<main class="page fiche">
+  <?php if (isset($_GET['enregistree'])): ?><?= encadre('Recette enregistrée.') ?><?php endif; ?>
+  <?php if (!empty($_GET['photos'])): ?><?= encadre((string) $_GET['photos'], 'erreur') ?><?php endif; ?>
+
+  <div class="fiche__barre">
+    <span class="fiche__droits"><?php
+      if ($aMoi) {
+          echo $r['privee'] ? 'C\'est ta recette. Elle est privée : personne d\'autre ne la voit.'
+              : ($moi['partage'] ? 'C\'est ta recette, partagée avec la famille.' : 'C\'est ta recette. Tu ne partages pas tes recettes (voir tes réglages).');
+      } else {
+          echo 'Recette de ' . e($r['auteur']) . ' : tu peux la lire' . ($modifiable ? '. En tant qu\'administrateur, tu peux aussi la modifier.' : '.');
+      }
+    ?></span>
+    <?php if ($modifiable): ?>
+      <a class="pilule pilule--rouge" href="recette-modifier.php?id=<?= $id ?>"><img src="assets/icones/couleur/crayon.svg" alt="" width="22" height="22"> Modifier</a>
+      <details class="fiche__menu">
+        <summary class="pilule" aria-label="Plus d'actions">···</summary>
+        <div class="fiche__menu-dedans">
+          <form method="post">
+            <?= champ_csrf() ?>
+            <input type="hidden" name="action" value="supprimer">
+            <input type="hidden" name="id" value="<?= $id ?>">
+            <p class="petit">Supprimer définitivement cette recette et ses photos ?</p>
+            <button type="submit" class="mini mini--danger"><img src="assets/icones/couleur/poubelle.svg" alt="" width="20" height="20"> Oui, supprimer</button>
+          </form>
+        </div>
+      </details>
+    <?php endif; ?>
+  </div>
+
+  <div class="fiche__photos<?= count($r['photos']) > 1 ? ' fiche__photos--plusieurs' : '' ?>">
+    <?php if ($r['photos']): ?>
+      <?php foreach ($r['photos'] as $i => $ph): ?>
+        <img src="<?= e(photo_url($ph['fichier'])) ?>" alt="<?= $i ? '' : e($r['titre']) ?>" width="<?= (int) $ph['largeur'] ?>" height="<?= (int) $ph['hauteur'] ?>"<?= $i ? ' loading="lazy"' : '' ?>>
+      <?php endforeach; ?>
+    <?php else: ?>
+      <div class="fiche__sans-photo" style="background: <?= e(fond_plat($type)) ?>">
+        <img src="<?= e(icone_plat($type)) ?>" alt="" width="160" height="160">
+      </div>
+    <?php endif; ?>
+    <?php if ($r['privee']): ?><span class="fiche__privee">Recette privée</span><?php endif; ?>
+  </div>
+
+  <div class="fiche__tete">
+    <h1><?= e($r['titre']) ?></h1>
+    <span class="fiche__auteur"><img src="assets/icones/couleur/personne.svg" alt="" width="18" height="18">
+      <?= e($r['auteur']) ?><?= $aMoi ? ' (moi)' : '' ?><?= $r['copie_de_txt'] ? ' · ' . e($r['copie_de_txt']) : '' ?></span>
+    <?php if ($r['description']): ?><p class="fiche__desc"><?= e($r['description']) ?></p><?php endif; ?>
+    <?php if ($r['libelles']): ?>
+      <div class="bulles">
+        <?php foreach ($r['libelles'] as $l): ?>
+          <span class="bulle-fixe" style="background: <?= e($l['fond']) ?>; border-color: <?= e($l['bord']) ?>"><?= e($l['nom']) ?></span>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </div>
+
+  <?php if ($infos): ?>
+    <div class="fiche__infos">
+      <?php foreach ($infos as [$k, $val]): ?>
+        <div class="info"><span><?= e($k) ?></span><strong><?= e($val) ?></strong></div>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+
+  <div class="deux-colonnes">
+    <section class="carte-blanche carte-blanche--gauche">
+      <h2>Ingrédients</h2>
+      <?php if (!$ingredients): ?><p class="petit">Pas encore d'ingrédients.</p><?php endif; ?>
+      <?php $partie = false; foreach ($ingredients as $ing): ?>
+        <?php if ($ing['partie'] !== $partie): $partie = $ing['partie']; if ($partie !== null): ?>
+          <h3 class="sous-partie"><?= e($partie) ?></h3>
+        <?php endif; endif; ?>
+        <?php
+          $debut = $ing['quantite'] !== null && str_ends_with($ing['texte'], $ing['nom'])
+              ? mb_substr($ing['texte'], 0, mb_strlen($ing['texte']) - mb_strlen($ing['nom'])) : '';
+          $fin = $debut === '' ? $ing['texte'] : $ing['nom'];
+          // « 250 g de farine » : seul « 250 g » en gras
+          if ($debut !== '' && preg_match('/^(.*?)\s*(de\s+|d\'\s*|d’\s*)$/u', $debut, $m)) {
+              $debut = $m[1];
+              $fin = $m[2] . $fin;
+          }
+        ?>
+        <p class="ingredient"><?= $debut !== '' ? '<strong>' . e(rtrim($debut)) . '</strong> ' : '' ?><?= e($fin) ?></p>
+      <?php endforeach; ?>
+    </section>
+
+    <section class="carte-blanche carte-blanche--gauche">
+      <h2>Étapes</h2>
+      <?php if (!$etapes): ?><p class="petit">Pas encore d'étapes.</p><?php endif; ?>
+      <?php foreach ($etapes as $p): ?>
+        <?php if ($p['nom'] !== null): ?><h3 class="sous-partie"><?= e($p['nom']) ?></h3><?php endif; ?>
+        <ol class="etapes" start="<?= $p['etapes'][0]['num'] ?? 1 ?>">
+          <?php foreach ($p['etapes'] as $et): ?>
+            <li><?= e($et['texte']) ?></li>
+          <?php endforeach; ?>
+        </ol>
+      <?php endforeach; ?>
+    </section>
+  </div>
+
+  <?php if ($r['notes']): ?>
+    <section class="carte-blanche carte-blanche--gauche">
+      <h2>Notes et astuces</h2>
+      <p><?= texte_riche($r['notes']) ?></p>
+    </section>
+  <?php endif; ?>
+
+  <?php if ($liees): ?>
+    <section class="fiche__liees">
+      <h2>Recettes liées</h2>
+      <div class="mini-tuiles">
+        <?php foreach ($liees as $x): $tx = recette_type($x); $ph = $x['photos'][0] ?? null; ?>
+          <a class="mini-tuile" href="recette.php?id=<?= $x['id'] ?>">
+            <span class="mini-tuile__img" style="background: <?= e(fond_plat($tx)) ?>">
+              <img src="<?= e($ph ? photo_url($ph['fichier'], true) : icone_plat($tx)) ?>" alt=""<?= $ph ? ' class="photo-pleine"' : '' ?>>
+            </span>
+            <span><strong><?= e($x['titre']) ?></strong><br><span class="petit">de <?= e($x['auteur']) ?></span></span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
+
+  <?php
+    $source = array_values(array_filter($r['libelles'], fn($l) => $l['code'] === 'source'))[0]['nom'] ?? null;
+    if ($source || $r['source_url']): ?>
+    <section class="carte-blanche carte-blanche--gauche">
+      <p><strong>Source :</strong> <?= e($source ?? '') ?>
+        <?php if ($r['source_url']): ?> · <a class="lien" href="<?= e($r['source_url']) ?>" target="_blank" rel="noopener">voir la recette d'origine</a><?php endif; ?></p>
+    </section>
+  <?php endif; ?>
+</main>
+<?php fin_page(); ?>

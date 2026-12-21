@@ -81,7 +81,163 @@ function etapes_schema(): array
                 ) $moteur",
             ],
         ],
+
+        2 => [
+            'titre' => 'Recettes, libellés, photos, notes',
+            'sql'   => [
+                // Groupes de libellés (Type de plat, Source, Régime…). Le groupe « Auteur »
+                // n'est pas ici : il est calculé à partir des membres.
+                "CREATE TABLE IF NOT EXISTS {p}groupes (
+                    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    code       VARCHAR(30)  NULL,
+                    nom        VARCHAR(60)  NOT NULL,
+                    icone      VARCHAR(40)  NOT NULL DEFAULT 'etiquette',
+                    fond       CHAR(7)      NOT NULL DEFAULT '#f6ece6',
+                    bord       CHAR(7)      NOT NULL DEFAULT '#b9a79c',
+                    un_seul    TINYINT(1)   NOT NULL DEFAULT 0,
+                    allume     TINYINT(1)   NOT NULL DEFAULT 1,
+                    limite     TINYINT UNSIGNED NOT NULL DEFAULT 0,
+                    ordre      SMALLINT     NOT NULL DEFAULT 0,
+                    UNIQUE KEY code (code)
+                ) $moteur",
+
+                "CREATE TABLE IF NOT EXISTS {p}libelles (
+                    id        INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    groupe_id INT UNSIGNED NOT NULL,
+                    nom       VARCHAR(60)  NOT NULL,
+                    icone     VARCHAR(40)  NULL,
+                    ordre     SMALLINT     NOT NULL DEFAULT 0,
+                    cree_par  INT UNSIGNED NULL,
+                    cree_le   DATETIME     NOT NULL,
+                    UNIQUE KEY groupe_nom (groupe_id, nom),
+                    CONSTRAINT {p}libelles_groupe FOREIGN KEY (groupe_id) REFERENCES {p}groupes (id) ON DELETE CASCADE
+                ) $moteur",
+
+                "CREATE TABLE IF NOT EXISTS {p}recettes (
+                    id             INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    utilisateur_id INT UNSIGNED NOT NULL,
+                    titre          VARCHAR(190) NOT NULL,
+                    description    TEXT NULL,
+                    source_url     VARCHAR(500) NULL,
+                    portions       DECIMAL(7,2) NULL,
+                    portions_unite VARCHAR(40)  NULL,
+                    prep_min       SMALLINT UNSIGNED NULL,
+                    cuisson_min    SMALLINT UNSIGNED NULL,
+                    repos_min      SMALLINT UNSIGNED NULL,
+                    ingredients    MEDIUMTEXT NULL,
+                    etapes         MEDIUMTEXT NULL,
+                    notes          MEDIUMTEXT NULL,
+                    privee         TINYINT(1) NOT NULL DEFAULT 0,
+                    copie_de       INT UNSIGNED NULL,
+                    copie_de_txt   VARCHAR(250) NULL,
+                    cree_le        DATETIME NOT NULL,
+                    modifie_le     DATETIME NOT NULL,
+                    KEY utilisateur (utilisateur_id),
+                    CONSTRAINT {p}recettes_utilisateur FOREIGN KEY (utilisateur_id) REFERENCES {p}utilisateurs (id)
+                ) $moteur",
+
+                "CREATE TABLE IF NOT EXISTS {p}recettes_libelles (
+                    recette_id INT UNSIGNED NOT NULL,
+                    libelle_id INT UNSIGNED NOT NULL,
+                    PRIMARY KEY (recette_id, libelle_id),
+                    KEY libelle (libelle_id),
+                    CONSTRAINT {p}rl_recette FOREIGN KEY (recette_id) REFERENCES {p}recettes (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}rl_libelle FOREIGN KEY (libelle_id) REFERENCES {p}libelles (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Les lignes d'ingrédients analysées (quantité, unité, nom), pour la recherche
+                // « avec / sans » et, plus tard, la liste de courses.
+                "CREATE TABLE IF NOT EXISTS {p}ingredients (
+                    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    recette_id INT UNSIGNED NOT NULL,
+                    ordre      SMALLINT UNSIGNED NOT NULL,
+                    partie     VARCHAR(120) NULL,
+                    quantite   DECIMAL(10,3) NULL,
+                    quantite2  DECIMAL(10,3) NULL,
+                    unite      VARCHAR(40)  NULL,
+                    nom        VARCHAR(250) NOT NULL,
+                    KEY recette (recette_id),
+                    CONSTRAINT {p}ingredients_recette FOREIGN KEY (recette_id) REFERENCES {p}recettes (id) ON DELETE CASCADE
+                ) $moteur",
+
+                "CREATE TABLE IF NOT EXISTS {p}photos (
+                    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    recette_id INT UNSIGNED NOT NULL,
+                    fichier    VARCHAR(80) NOT NULL,
+                    largeur    SMALLINT UNSIGNED NOT NULL,
+                    hauteur    SMALLINT UNSIGNED NOT NULL,
+                    principale TINYINT(1) NOT NULL DEFAULT 0,
+                    ordre      SMALLINT NOT NULL DEFAULT 0,
+                    cree_le    DATETIME NOT NULL,
+                    KEY recette (recette_id),
+                    CONSTRAINT {p}photos_recette FOREIGN KEY (recette_id) REFERENCES {p}recettes (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Une note de 1 à 5 étoiles par membre et par recette.
+                "CREATE TABLE IF NOT EXISTS {p}notes (
+                    recette_id     INT UNSIGNED NOT NULL,
+                    utilisateur_id INT UNSIGNED NOT NULL,
+                    note           TINYINT UNSIGNED NOT NULL,
+                    modifie_le     DATETIME NOT NULL,
+                    PRIMARY KEY (recette_id, utilisateur_id),
+                    CONSTRAINT {p}notes_recette FOREIGN KEY (recette_id) REFERENCES {p}recettes (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}notes_utilisateur FOREIGN KEY (utilisateur_id) REFERENCES {p}utilisateurs (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // « Je l'ai faite aujourd'hui » : une ligne par fois, par membre.
+                "CREATE TABLE IF NOT EXISTS {p}cuisinees (
+                    id             INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    recette_id     INT UNSIGNED NOT NULL,
+                    utilisateur_id INT UNSIGNED NOT NULL,
+                    le             DATE NOT NULL,
+                    KEY recette (recette_id, utilisateur_id),
+                    CONSTRAINT {p}cuisinees_recette FOREIGN KEY (recette_id) REFERENCES {p}recettes (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}cuisinees_utilisateur FOREIGN KEY (utilisateur_id) REFERENCES {p}utilisateurs (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Recettes liées (dans les deux sens : on range toujours le plus petit id en premier).
+                "CREATE TABLE IF NOT EXISTS {p}liens (
+                    recette_a INT UNSIGNED NOT NULL,
+                    recette_b INT UNSIGNED NOT NULL,
+                    PRIMARY KEY (recette_a, recette_b),
+                    KEY recette_b (recette_b),
+                    CONSTRAINT {p}liens_a FOREIGN KEY (recette_a) REFERENCES {p}recettes (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}liens_b FOREIGN KEY (recette_b) REFERENCES {p}recettes (id) ON DELETE CASCADE
+                ) $moteur",
+            ],
+            'php' => 'remplir_groupes_de_depart',
+        ],
     ];
+}
+
+/** Groupes et libellés proposés au départ (on peut en ajouter ensuite depuis le site). */
+function remplir_groupes_de_depart(): void
+{
+    $groupes = [
+        // code, nom, icône, fond, bord, un seul choix, allumé par défaut dans le filtre, limite affichée
+        ['type',     'Type de plat', 'assiette', '#dff3e8', '#3aa66a', 1, 1, 0, [
+            ['Entrée', 'plat-entree'], ['Plat', 'plat-plat'], ['Dessert', 'plat-dessert'], ['Soupe', 'plat-soupe'],
+            ['Boisson', 'plat-boisson'], ['Sauce', 'plat-sauce'], ['Apéritif', 'plat-aperitif'], ['Petit-déj', 'plat-petit-dej']]],
+        ['source',   'Source',       'livres',   '#f3e3f3', '#a45aa8', 1, 1, 6, [['Marmiton', null], ['IGBA', null]]],
+        ['regime',   'Régime',       'feuille',  '#e6f4d7', '#6b9d2f', 0, 0, 0, [
+            ['Végétarien', null], ['Végan', null], ['Sans gluten', null], ['Sans lactose', null]]],
+        ['saison',   'Saison',       'saison',   '#fff1c9', '#d69e00', 0, 0, 0, [
+            ['Printemps', null], ['Été', null], ['Automne', null], ['Hiver', null]]],
+        ['occasion', 'Occasion',     'fete',     '#ffe6cc', '#e07b1a', 0, 0, 5, [
+            ['Repas rapide', null], ['Pique-nique', null], ['Camping', null], ['Apéro', null],
+            ['Noël', null], ['Anniversaire', null], ['Brunch', null]]],
+    ];
+    $insG = bdd()->prepare('INSERT IGNORE INTO ' . table('groupes') . ' (code, nom, icone, fond, bord, un_seul, allume, limite, ordre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $insL = bdd()->prepare('INSERT IGNORE INTO ' . table('libelles') . ' (groupe_id, nom, icone, ordre, cree_le) VALUES (?, ?, ?, ?, ?)');
+    $idG = bdd()->prepare('SELECT id FROM ' . table('groupes') . ' WHERE code = ?');
+    foreach ($groupes as $k => [$code, $nom, $icone, $fond, $bord, $unSeul, $allume, $limite, $libelles]) {
+        $insG->execute([$code, $nom, $icone, $fond, $bord, $unSeul, $allume, $limite, ($k + 1) * 10]);
+        $idG->execute([$code]);
+        $gid = (int) $idG->fetchColumn();
+        foreach ($libelles as $i => [$l, $ic]) {
+            $insL->execute([$gid, $l, $ic, $i, maintenant()]);
+        }
+    }
 }
 
 /** Numéro de la dernière étape connue du code. */
