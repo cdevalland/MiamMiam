@@ -2,9 +2,12 @@
 /*
  * Créer ou modifier une recette (recette-modifier.php?id=12 pour modifier).
  * Seul le titre est obligatoire.
+ * Pour une nouvelle recette, on peut partir d'un lien : le formulaire arrive pré-rempli
+ * (voir inc/import.php) et rien n'est enregistré avant d'avoir touché « Enregistrer ».
  */
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/recettes.php';
+require __DIR__ . '/inc/import.php';
 
 $moi = exiger_connexion();
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
@@ -31,9 +34,39 @@ $v = $recette ?? [
 $choisis = array_map(fn($l) => (int) $l['id'], $v['libelles']);
 $textes = ['prep' => duree_txt($v['prep_min']), 'cuisson' => duree_txt($v['cuisson_min']), 'repos' => duree_txt($v['repos_min'])];
 $nouveaux = [];
+$photoSite = '';          // photo trouvée par l'import, téléchargée à l'enregistrement
+$photoSiteGardee = true;
+$lien = '';
+$erreurImport = '';
+$infoImport = '';
+$montrerImport = !$id && !est_post();
 
 if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
     $erreurs[] = 'L\'envoi est trop lourd pour le serveur : envoie moins de photos à la fois.';
+} elseif (est_post() && !$id && ($_POST['action'] ?? '') === 'importer') {
+    $montrerImport = true;
+    $lien = trim((string) ($_POST['lien'] ?? ''));
+    if ($lien !== '' && !preg_match('#^[a-z][a-z0-9+.-]*://#i', $lien)) {
+        $lien = 'https://' . $lien;
+    }
+    try {
+        if (!csrf_ok()) {
+            throw new RuntimeException('La page a expiré : merci de recommencer.');
+        }
+        $r = recette_importer($lien);
+        foreach (['titre', 'description', 'source_url', 'portions', 'portions_unite', 'prep_min', 'cuisson_min', 'ingredients', 'etapes', 'notes'] as $k) {
+            $v[$k] = $r[$k];
+        }
+        $textes = ['prep' => duree_txt($v['prep_min']), 'cuisson' => duree_txt($v['cuisson_min']), 'repos' => ''];
+        [$choisis, $nouveaux] = import_libelles($r, $groupes);
+        $photoSite = $r['photo'];
+        $montrerImport = false;
+        $manque = array_keys(array_filter(['les ingrédients' => $v['ingredients'] === '', 'les étapes' => $v['etapes'] === '']));
+        $infoImport = 'Recette lue sur ' . $r['site'] . '. Relis-la, corrige si besoin, puis touche « Enregistrer ».'
+            . ($manque ? ' Attention, le site ne donne pas ' . implode(' ni ', $manque) . ' : à compléter à la main.' : '');
+    } catch (RuntimeException $ex) {
+        $erreurImport = $ex->getMessage() . ' Tu peux essayer un autre lien, ou remplir la recette à la main.';
+    }
 } elseif (est_post()) {
     if (!csrf_ok()) {
         $erreurs[] = 'La page a expiré. Tes changements n\'ont pas été enregistrés : merci de recommencer.';
@@ -57,6 +90,9 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
     $choisis = array_values(array_unique(array_map('intval', array_merge((array) ($_POST['libelles'] ?? []), array_values((array) ($_POST['un'] ?? []))))));
     $v['liees_ids'] = array_values(array_unique(array_map('intval', (array) ($_POST['liees'] ?? []))));
     $nouveaux = array_map(fn($t) => trim((string) $t), (array) ($_POST['nouveau'] ?? []));
+
+    $photoSite = !$id ? $p('photo_site') : '';
+    $photoSiteGardee = !empty($_POST['photo_site_garder']);
 
     if ($v['titre'] === '') {
         $erreurs[] = 'Le titre est obligatoire.';
@@ -161,6 +197,16 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
             $principale = (string) ($_POST['photo_principale'] ?? '');
             $avertissements = [];
             $nouvellesIds = [];
+            if ($photoSite !== '' && $photoSiteGardee) {
+                try {
+                    [$f, $l, $h] = photo_importer($photoSite);
+                    $db->prepare("INSERT INTO $tP (recette_id, fichier, largeur, hauteur, ordre, cree_le) VALUES (?, ?, ?, ?, ?, ?)")
+                        ->execute([$id, $f, $l, $h, 50, maintenant()]);
+                    $nouvellesIds['site'] = (int) $db->lastInsertId();
+                } catch (RuntimeException $ex) {
+                    $avertissements[] = 'La photo du site n\'a pas pu être reprise. ' . $ex->getMessage();
+                }
+            }
             $fichiers = $_FILES['photos'] ?? null;
             if ($fichiers && is_array($fichiers['name'])) {
                 foreach ($fichiers['name'] as $k => $nomFichier) {
@@ -187,8 +233,8 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
                 }
             }
             $pid = null;
-            if (preg_match('/^n(\d+)$/', $principale, $m) && isset($nouvellesIds[(int) $m[1]])) {
-                $pid = $nouvellesIds[(int) $m[1]];
+            if (preg_match('/^n(\d+|site)$/', $principale, $m) && isset($nouvellesIds[$m[1]])) {
+                $pid = $nouvellesIds[$m[1]];
             } elseif (isset($existantes[(int) $principale])) {
                 $pid = (int) $principale;
             }
@@ -226,6 +272,23 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
   <?php endif; ?>
   <?php foreach ($erreurs as $er): ?><?= encadre($er, 'erreur') ?><?php endforeach; ?>
 
+  <?php if ($infoImport): ?><?= encadre($infoImport) ?><?php endif; ?>
+
+  <?php if ($montrerImport): ?>
+    <form method="post" class="carte-blanche carte-blanche--gauche form-import" id="form-import">
+      <?= champ_csrf() ?>
+      <input type="hidden" name="action" value="importer">
+      <h2><img src="assets/icones/couleur/lien.svg" alt="" width="26" height="26"> Depuis un lien</h2>
+      <p class="petit">Colle l'adresse d'une recette trouvée sur un site : MiamMiam remplit le formulaire, tu n'as plus qu'à relire.</p>
+      <?php if ($erreurImport): ?><?= encadre($erreurImport, 'erreur') ?><?php endif; ?>
+      <div class="form-import__ligne">
+        <label class="champ"><span class="visuellement-cache">Lien de la recette</span>
+          <input type="text" inputmode="url" name="lien" value="<?= e($lien) ?>" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.marmiton.org/…"></label>
+        <button type="submit" class="gros-bouton">Importer</button>
+      </div>
+    </form>
+  <?php endif; ?>
+
   <form method="post" enctype="multipart/form-data" class="form-recette" id="form-recette" novalidate>
     <?= champ_csrf() ?>
     <input type="hidden" name="id" value="<?= $id ?: '' ?>">
@@ -233,7 +296,7 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
     <section class="carte-blanche carte-blanche--gauche">
       <h2>L'essentiel</h2>
       <label class="champ"><span>Titre <em class="obligatoire">(obligatoire)</em></span>
-        <input type="text" name="titre" value="<?= e($v['titre']) ?>" maxlength="190" required placeholder="Tarte aux pommes de Mamie"<?= $id ? '' : ' autofocus' ?>></label>
+        <input type="text" name="titre" value="<?= e($v['titre']) ?>" maxlength="190" required placeholder="Tarte aux pommes de Mamie"></label>
       <label class="champ"><span>Description courte <small>(affichée sur la tuile)</small></span>
         <textarea name="description" rows="2" class="court" placeholder="Fine, avec une pointe de cannelle."><?= e($v['description']) ?></textarea></label>
 
@@ -247,6 +310,14 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
               <label class="photo__choix photo__choix--suppr"><input type="checkbox" name="photo_suppr[]" value="<?= (int) $ph['id'] ?>"> Supprimer</label>
             </div>
           <?php endforeach; ?>
+          <?php if ($photoSite !== ''): ?>
+            <div class="photo">
+              <input type="hidden" name="photo_site" value="<?= e($photoSite) ?>">
+              <img src="<?= e($photoSite) ?>" alt="Photo trouvée sur le site" referrerpolicy="no-referrer">
+              <label class="photo__choix"><input type="radio" name="photo_principale" value="nsite" checked> Principale</label>
+              <label class="photo__choix"><input type="checkbox" name="photo_site_garder" value="1"<?= $photoSiteGardee ? ' checked' : '' ?>> Reprendre</label>
+            </div>
+          <?php endif; ?>
           <label class="photo photo--ajouter">
             <img src="assets/icones/couleur/appareil-photo.svg" alt="" width="40" height="40">
             <span>Ajouter des photos</span>

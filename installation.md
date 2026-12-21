@@ -264,3 +264,4 @@ la partie correspondante existera.
 | 21/12/2026 | Page Recettes : recherche, pop-up Filtrer, options d'affichage, sélection multiple. |
 | 21/12/2026 | Fiche recette complète : quantités ajustables, minuteurs, notes, « je l'ai faite », copie, mode cuisine. |
 | 21/12/2026 | Étape 3 de la base : le libellé Source « IGBA » devient « IG Bas » (les recettes gardent leur libellé). |
+| 21/12/2026 | Import d'une recette depuis un lien (fiches schema.org/Recipe) et test des connexions sortantes dans `verification.php`. |
