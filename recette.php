@@ -108,7 +108,7 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
     <?php if ($r['libelles']): ?>
       <div class="bulles">
         <?php foreach ($r['libelles'] as $l): ?>
-          <span class="bulle-fixe" style="background: <?= e($l['fond']) ?>; border-color: <?= e($l['bord']) ?>"><?= e($l['nom']) ?></span>
+          <a class="bulle-fixe" href="recettes.php?libelle=<?= (int) $l['id'] ?>" title="Toutes les recettes « <?= e($l['nom']) ?> »" style="background: <?= e($l['fond']) ?>; border-color: <?= e($l['bord']) ?>"><?= e($l['nom']) ?></a>
         <?php endforeach; ?>
       </div>
     <?php endif; ?>

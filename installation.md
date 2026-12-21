@@ -185,6 +185,11 @@ La connexion au site se fera par un lien (et un code à 6 chiffres) reçu par ma
   Ce dossier n'est pas dans Git et le déploiement n'y touche jamais : **il faut le sauvegarder
   à part** (FileZilla) avec la base.
 
+- [x] Page **Recettes** complète (`recettes.php`, `assets/js/recettes.js`, `api.php`) :
+  recherche, pop-up Filtrer (bulles par groupe, ingrédients avec/sans, compteurs, filtre par
+  défaut enregistré pour chaque membre), options d'affichage mémorisées, sélection multiple.
+  Pas de nouvelle table : les réglages vont dans la colonne `reglages` de `mm_utilisateurs`.
+
 Tables créées par l'étape 2 : `mm_groupes` et `mm_libelles` (groupes de libellés, remplis au
 départ avec Type de plat, Source, Régime, Saison, Occasion), `mm_recettes`,
 `mm_recettes_libelles`, `mm_ingredients` (lignes d'ingrédients analysées), `mm_photos`,
@@ -250,3 +255,4 @@ la partie correspondante existera.
 | 21/12/2026 | `config.php` déposé sur le serveur ; page de vérification entièrement verte (connexion MySQL OK). |
 | 21/12/2026 | Page d'installation (tables `mm_…`, premier administrateur), connexion par lien magique et code à 6 chiffres, pages Membres et Réglages. |
 | 21/12/2026 | Étape 2 de la base (recettes, libellés, photos…), formulaire de création et de modification d'une recette avec photos, fiche recette simple. |
+| 21/12/2026 | Page Recettes : recherche, pop-up Filtrer, options d'affichage, sélection multiple. |

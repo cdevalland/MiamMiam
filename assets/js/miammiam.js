@@ -11,6 +11,16 @@
     clearTimeout(minuteur);
     minuteur = setTimeout(() => zone.classList.remove('visible'), 2600);
   };
+  window.mmMessage = afficher;
+
+  // Appel des petites actions du serveur (api.php), avec le jeton anti-falsification
+  window.mmApi = (action, donnees) => fetch('api.php?action=' + encodeURIComponent(action), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF': (document.querySelector('meta[name=csrf]') || {}).content || '' },
+    body: JSON.stringify(donnees || {}),
+    credentials: 'same-origin',
+  }).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.erreur || 'Erreur'); return j; }));
+
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-bientot]');
     if (b) afficher(b.dataset.bientot);
