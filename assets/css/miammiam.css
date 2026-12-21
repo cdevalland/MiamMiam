@@ -656,3 +656,29 @@ button.ingredient { display: flex; gap: 10px; align-items: flex-start; width: 10
   .etape__num { background: #fff; color: #000; border: 1px solid #000; width: 26px; height: 26px; font-size: 12pt; }
 }
 .cuisine__tete strong { flex: 1 1 160px; min-width: 0; } .cuisine__allume { white-space: nowrap; }
+
+/* Photos du formulaire : coller, rogner, retirer */
+.photo--coller { font: inherit; font-weight: 600; color: var(--doux); }
+.photo__actions { display: flex; gap: 4px; }
+.photo__bouton { flex: 1; min-height: 34px; border: 0; border-radius: 10px; background: #f6ece6; font: inherit; font-size: 14px; font-weight: 600; color: var(--encre); cursor: pointer; padding: 0 6px; }
+.photo__bouton--retirer { color: var(--tomate-ombre); }
+.photo__note { font-size: 12px; color: var(--doux); padding: 0 4px; }
+.photo[hidden] { display: none; }
+.rogner { width: min(900px, 100%); }
+.rogner__scene { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #2a1d17; padding: 18px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rogner__cadre-image { position: relative; line-height: 0; }
+.rogner__cadre-image canvas { display: block; max-width: 100%; max-height: min(60vh, 560px); max-height: min(60dvh, 560px); }
+.rogner__zone { position: absolute; box-shadow: 0 0 0 9999px #000a; outline: 2px solid #fff; cursor: move; touch-action: none;
+  background-image: linear-gradient(#fff6 0 0), linear-gradient(#fff6 0 0), linear-gradient(#fff6 0 0), linear-gradient(#fff6 0 0);
+  background-size: 1px 100%, 1px 100%, 100% 1px, 100% 1px; background-position: 33.33% 0, 66.66% 0, 0 33.33%, 0 66.66%; background-repeat: no-repeat; }
+.rogner__cadre-image { overflow: hidden; }
+.rogner__poignee { position: absolute; width: 28px; height: 28px; border: 4px solid #fff; touch-action: none; }
+.rogner__poignee::after { content: ''; position: absolute; inset: -12px; }
+.rogner__poignee[data-coin="nw"] { left: -4px; top: -4px; border-right: 0; border-bottom: 0; cursor: nwse-resize; }
+.rogner__poignee[data-coin="ne"] { right: -4px; top: -4px; border-left: 0; border-bottom: 0; cursor: nesw-resize; }
+.rogner__poignee[data-coin="sw"] { left: -4px; bottom: -4px; border-right: 0; border-top: 0; cursor: nesw-resize; }
+.rogner__poignee[data-coin="se"] { right: -4px; bottom: -4px; border-left: 0; border-top: 0; cursor: nwse-resize; }
+.rogner .bulle--on { background: var(--tomate); border-color: var(--tomate); color: #fff; }
+.rogner__aide { margin: 0; text-align: center; }
+.rogner .bulle { white-space: nowrap; padding: 6px 10px; }
+@media (max-width: 640px) { .rogner__scene { padding: 10px; } .rogner__cadre-image canvas { max-height: 52vh; max-height: 52dvh; } }
