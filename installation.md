@@ -23,7 +23,7 @@ Légende : `[x]` fait · `[ ]` à venir
 | Dépôt GitHub | https://github.com/cdevalland/MiamMiam |
 | Copie locale (PC de Chris) | `/home/chris/Documents/Cuisine/MiamMiam` |
 | Base de données | MySQL dédiée, serveur `devalltmiammiam.mysql.db`, tables préfixées `mm_` |
-| Déploiement | GitHub Actions → FTP, à chaque merge sur `main` (à venir) |
+| Déploiement | GitHub Actions → FTP, à chaque merge sur `main` (`.github/workflows/deploy.yml`) |
 
 > ⚠️ **Règle impérative** : sur le serveur OVH, **rien ne doit être écrit en dehors de
 > `/home/devallt/cmath/MiamMiam`**. Le reste de l'hébergement (`cmath.xyz` et ses autres
@@ -71,12 +71,17 @@ l'envoi au seul dossier `cmath/MiamMiam/` (aucune suppression en dehors).
 
   Où retrouver ces valeurs : espace client OVH, *Web Cloud > Hébergements >
   (votre hébergement) > FTP - SSH*.
-- [ ] Écrire le workflow `.github/workflows/deploy.yml` (**à venir**). Il devra :
-  - envoyer uniquement dans `cmath/MiamMiam/` ;
-  - ne rien supprimer en dehors de ce dossier ;
-  - **exclure `config.php`** (il n'existe que sur le serveur) ;
-  - **exclure le dossier des photos** (les photos des recettes vivent sur le serveur).
-- [ ] Vérifier un premier déploiement réel (**à venir**).
+- [x] Workflow `.github/workflows/deploy.yml` écrit (21/12/2026, avec l'écran d'accueil). Il :
+  - se lance à chaque push sur `main` (donc à chaque fusion), ou à la main dans l'onglet
+    *Actions* de GitHub (*Déploiement sur OVH > Run workflow*) ;
+  - envoie uniquement dans `cmath/MiamMiam/` (le compte FTP principal a pour racine
+    `/home/devallt`) ;
+  - ne supprime que des fichiers qu'il a lui-même envoyés auparavant, et seulement dans
+    ce dossier (liste tenue dans `cmath/MiamMiam/.ftp-deploy-sync-state.json`, à ne pas effacer) ;
+  - **n'envoie jamais** `config.php`, le dossier `photos/`, `.git`, `.github` ni les fichiers `.md`.
+  - utilise le FTP chiffré (`protocol: ftps`). Si le premier envoi échoue sur une erreur
+    TLS, remplacer `ftps` par `ftp` dans le fichier.
+- [ ] Vérifier un premier déploiement réel (**à venir**, juste après la fusion de l'écran d'accueil).
 
 ---
 
@@ -97,8 +102,10 @@ Où retrouver le nom de la base, l'utilisateur et le mot de passe : même écran
 `config.php` contient les identifiants MySQL. Il existe **uniquement sur le serveur**,
 jamais dans Git.
 
-- [ ] Ajouter `config.php` au fichier `.gitignore` du dépôt (**à venir**, avec le code).
-- [ ] Fournir un modèle `config.sample.php` dans le dépôt (**à venir**, avec le code).
+- [x] `config.php` (et le dossier `photos/`) ajoutés au fichier `.gitignore` du dépôt (21/12/2026).
+- [x] Modèle `config.sample.php` fourni dans le dépôt (21/12/2026).
+- [x] Le fichier `.htaccess` interdit la lecture de `config.php`, `config.sample.php` et des
+  fichiers `.md` depuis le web, ainsi que du dossier `inc/`.
 - [ ] Créer `config.php` (**à venir**) :
   1. copier `config.sample.php` en `config.php` sur son PC ;
   2. y mettre : serveur MySQL, nom de la base, utilisateur, mot de passe
@@ -121,6 +128,16 @@ La connexion au site se fera par un lien (et un code à 6 chiffres) reçu par ma
 ---
 
 ## 8. Premier lancement du site
+
+- [x] Écran d'accueil (21/12/2026) : `index.php`, titre MiamMiam, personne connectée,
+  boutons Réglages et Connexion/Déconnexion, six gros boutons (Recettes, Courses, Cave,
+  Congélateur, Garde-manger, Planification des repas). Seul Recettes aura bientôt sa page ;
+  les autres affichent « bientôt ».
+- [x] Site installable comme une appli (PWA) : `manifest.webmanifest`, `sw.js`, icônes
+  dans `assets/icones/`.
+- [x] Police Fredoka hébergée dans le dépôt (`assets/fonts/`, licence `OFL.txt`) et icônes
+  Fluent Emoji de Microsoft (`assets/icones/3d/` et `assets/icones/couleur/`, licence MIT
+  dans `assets/icones/LICENSE`). Aucun appel à Google Fonts.
 
 - [ ] Page d'installation qui crée les tables `mm_…` dans la base (**à venir**).
 - [ ] Création du premier compte administrateur (**à venir**).
@@ -149,10 +166,9 @@ la partie correspondante existera.
    (valeurs dans l'espace client OVH, *FTP - SSH*).
 5. **Configuration** : copier `config.sample.php` en `config.php`, le remplir avec les
    informations de l'étape 2, puis l'envoyer avec FileZilla dans
-   `/home/devallt/cmath/MiamMiam/`. *(à venir)*
+   `/home/devallt/cmath/MiamMiam/`. *(pas encore utilisé par le site)*
 6. **Déploiement** : lancer le workflow de déploiement (merge sur `main`, ou relance
    manuelle dans l'onglet *Actions* de GitHub) pour envoyer les fichiers du site.
-   *(à venir)*
 7. **Tables** : ouvrir la page d'installation du site pour créer les tables `mm_…`.
    *(à venir)*
 8. **Administrateur** : créer le premier compte administrateur. *(à venir)*
@@ -174,3 +190,4 @@ la partie correspondante existera.
 | 21/12/2026 | Secrets FTP créés dans GitHub (`FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`). |
 | 21/12/2026 | Base MySQL dédiée créée sur `devalltmiammiam.mysql.db`. |
 | 21/12/2026 | Création de ce fichier `installation.md`. |
+| 21/12/2026 | Écran d'accueil, PWA, `config.sample.php`, `.gitignore`, `.htaccess` et workflow de déploiement FTP `deploy.yml`. |

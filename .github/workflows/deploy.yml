@@ -1,0 +1,56 @@
+# Envoi automatique du site MiamMiam sur l'hébergement OVH, par FTP.
+#
+# Se lance à chaque push (donc à chaque fusion de pull request) sur main,
+# ou à la main depuis l'onglet « Actions » de GitHub.
+#
+# RÈGLE IMPÉRATIVE : sur le serveur, on n'écrit QUE dans cmath/MiamMiam/
+# (chemin complet /home/devallt/cmath/MiamMiam). Le compte FTP est le compte
+# principal, dont la racine est /home/devallt : server-dir ci-dessous est donc
+# relatif à cette racine. Ne jamais modifier server-dir sans relire cette règle.
+#
+# Suppressions : l'action ne supprime que des fichiers qu'elle a elle-même
+# envoyés lors d'un déploiement précédent (liste gardée dans
+# cmath/MiamMiam/.ftp-deploy-sync-state.json), et uniquement dans server-dir.
+# L'option dangerous-clean-slate reste désactivée.
+
+name: Déploiement sur OVH
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploiement-ovh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Envoyer par FTP dans cmath/MiamMiam/
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          # FTP chiffré (TLS explicite). Si OVH refuse, remplacer ftps par ftp.
+          protocol: ftps
+          local-dir: ./
+          server-dir: cmath/MiamMiam/
+          dangerous-clean-slate: false
+          # Jamais envoyé ni supprimé sur le serveur :
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            **/node_modules/**
+            config.php
+            photos/**
+            **/*.md

@@ -1,0 +1,25 @@
+// MiamMiam — petits comportements communs à toutes les pages
+
+(() => {
+  // Message « bientôt » pour les boutons pas encore branchés
+  const zone = document.getElementById('message');
+  let minuteur;
+  const afficher = (texte) => {
+    if (!zone) return;
+    zone.textContent = texte;
+    zone.classList.add('visible');
+    clearTimeout(minuteur);
+    minuteur = setTimeout(() => zone.classList.remove('visible'), 2600);
+  };
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-bientot]');
+    if (b) afficher(b.dataset.bientot);
+  });
+
+  // PWA : le service worker permet d'installer MiamMiam sur l'écran d'accueil
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+})();
