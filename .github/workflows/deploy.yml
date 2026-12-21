@@ -40,8 +40,9 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          # FTP chiffré (TLS explicite). Si OVH refuse, remplacer ftps par ftp.
-          protocol: ftps
+          # FTP simple : l'hébergement OVH Perso refuse le FTPS
+          # (« 500 This security scheme is not implemented », 21/12/2026).
+          protocol: ftp
           local-dir: ./
           server-dir: cmath/MiamMiam/
           dangerous-clean-slate: false

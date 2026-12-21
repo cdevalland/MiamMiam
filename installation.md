@@ -79,8 +79,8 @@ l'envoi au seul dossier `cmath/MiamMiam/` (aucune suppression en dehors).
   - ne supprime que des fichiers qu'il a lui-même envoyés auparavant, et seulement dans
     ce dossier (liste tenue dans `cmath/MiamMiam/.ftp-deploy-sync-state.json`, à ne pas effacer) ;
   - **n'envoie jamais** `config.php`, le dossier `photos/`, `.git`, `.github` ni les fichiers `.md`.
-  - utilise le FTP chiffré (`protocol: ftps`). Si le premier envoi échoue sur une erreur
-    TLS, remplacer `ftps` par `ftp` dans le fichier.
+  - utilise le FTP simple (`protocol: ftp`) : OVH Perso refuse le FTP chiffré (FTPS),
+    le premier essai en FTPS a échoué le 21/12/2026 sans rien écrire sur le serveur.
 - [ ] Vérifier un premier déploiement réel (**à venir**, juste après la fusion de l'écran d'accueil).
 
 ---
@@ -191,3 +191,4 @@ la partie correspondante existera.
 | 21/12/2026 | Base MySQL dédiée créée sur `devalltmiammiam.mysql.db`. |
 | 21/12/2026 | Création de ce fichier `installation.md`. |
 | 21/12/2026 | Écran d'accueil, PWA, `config.sample.php`, `.gitignore`, `.htaccess` et workflow de déploiement FTP `deploy.yml`. |
+| 21/12/2026 | Premier envoi en FTPS refusé par OVH (rien d'écrit) ; passage du workflow en FTP simple. |
