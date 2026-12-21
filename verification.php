@@ -40,17 +40,31 @@ $tests[] = ['Version de PHP', version_compare(PHP_VERSION, '8.1', '>='), 'PHP ' 
 $tests[] = ['Extension PDO MySQL', extension_loaded('pdo_mysql'), ''];
 $tests[] = ['Extensions pour l\'import de recettes (curl, dom, gd)', extension_loaded('curl') && extension_loaded('dom') && extension_loaded('gd'), ''];
 
-// Le serveur a-t-il le droit d'aller lire d'autres sites ? (seulement pour une personne connectée)
-if (utilisateur_connecte()) {
-    try {
-        telecharger('https://schema.org/Recipe', 2 * 1024 * 1024);
-        $tests[] = ['Lecture d\'un autre site (import depuis un lien)', true, ''];
-    } catch (RuntimeException $ex) {
-        $tests[] = ['Lecture d\'un autre site (import depuis un lien)', false,
-            $ex->getMessage() . ' Si cela dure, demander au support OVH d\'ouvrir les connexions sortantes (ports 80 et 443).'];
+// Le serveur a-t-il le droit d'aller lire d'autres sites ? Ce test peut être long : la page
+// s'affiche d'abord, puis le demande à part (verification.php?site=…), si on est connecté.
+$sites = ['marmiton' => 'https://www.marmiton.org/', 'schema' => 'https://schema.org/'];
+$connecte = utilisateur_connecte() !== null;
+if (isset($_GET['site'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $adresse = $sites[(string) $_GET['site']] ?? null;
+    if (!$connecte || !$adresse) {
+        http_response_code(403);
+        exit('{}');
     }
-} else {
-    $tests[] = ['Lecture d\'un autre site : non testée', true, 'Connecte-toi, puis recharge cette page pour lancer ce test.'];
+    $debut = microtime(true);
+    $s = fn(float $t) => number_format($t, 1, ',', '') . ' s';
+    try {
+        $r = telecharger($adresse, MM_IMPORT_MAX_PAGE);
+        $t = $r['temps'];
+        $rep = ['ok' => true, 'detail' => 'Lu en ' . $s(microtime(true) - $debut) . ' : recherche du nom ' . $s($t['nom'])
+            . ', connexion ' . $s($t['connexion']) . ', attente de la réponse ' . $s($t['attente'])
+            . ', réception ' . $s($t['reception']) . ' (' . round(strlen($r['corps']) / 1024) . ' Ko)'];
+    } catch (RuntimeException $ex) {
+        $rep = ['ok' => false, 'detail' => $ex->getMessage() . ' (après ' . $s(microtime(true) - $debut) . ')'];
+    }
+    echo json_encode($rep, JSON_UNESCAPED_UNICODE);
+    exit;
 }
 ?>
 <!DOCTYPE html>
@@ -77,8 +91,24 @@ if (utilisateur_connecte()) {
     <?php foreach ($tests as [$titre, $ok, $detail]): ?>
       <li><b><?= $ok ? '✅' : '❌' ?> <?= e($titre) ?></b><?php if ($detail !== ''): ?><small><?= e($detail) ?></small><?php endif; ?></li>
     <?php endforeach; ?>
+    <?php foreach ($sites as $code => $adresse): $hote = parse_url($adresse, PHP_URL_HOST); ?>
+      <li<?= $connecte ? ' data-site="' . e($code) . '"' : '' ?>><b><span><?= $connecte ? '⏳' : '➖' ?></span> Lecture d'un autre site : <?= e($hote) ?></b>
+        <small><?= $connecte ? 'Test en cours…' : 'Connecte-toi, puis recharge cette page pour lancer ce test.' ?></small></li>
+    <?php endforeach; ?>
   </ul>
   <p><a href="./">← Retour à l'accueil</a></p>
 </main>
+<script>
+document.querySelectorAll('[data-site]').forEach(async (li) => {
+  let r;
+  try {
+    r = await (await fetch('verification.php?site=' + li.dataset.site)).json();
+  } catch (e) {
+    r = { ok: false, detail: 'Le serveur n\'a pas répondu à ce test.' };
+  }
+  li.querySelector('span').textContent = r.ok ? '✅' : '❌';
+  li.querySelector('small').textContent = r.detail || 'Test refusé : recharge la page.';
+});
+</script>
 </body>
 </html>
