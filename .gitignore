@@ -1,0 +1,9 @@
+# Identifiants MySQL : ce fichier n'existe que sur le serveur, jamais dans Git
+config.php
+
+# Photos des recettes : elles vivent sur le serveur
+photos/
+
+# Fichiers système
+.DS_Store
+Thumbs.db

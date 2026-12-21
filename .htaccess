@@ -1,0 +1,23 @@
+# MiamMiam — réglages Apache (OVH Perso)
+
+# Pas de liste des fichiers d'un dossier
+Options -Indexes
+
+DirectoryIndex index.php
+
+# Fichiers qui ne doivent jamais être lisibles depuis le web
+<FilesMatch "^(config\.php|config\.sample\.php|.*\.md|\.ftp-deploy-sync-state\.json)$">
+    Require all denied
+</FilesMatch>
+
+# Le manifeste de la PWA
+AddType application/manifest+json .webmanifest
+AddType image/webp .webp
+AddType font/woff2 .woff2
+
+# Le service worker ne doit pas être gardé en cache par le navigateur
+<IfModule mod_headers.c>
+<Files "sw.js">
+    Header set Cache-Control "no-cache"
+</Files>
+</IfModule>
