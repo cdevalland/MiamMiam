@@ -190,6 +190,12 @@ La connexion au site se fera par un lien (et un code à 6 chiffres) reçu par ma
   défaut enregistré pour chaque membre), options d'affichage mémorisées, sélection multiple.
   Pas de nouvelle table : les réglages vont dans la colonne `reglages` de `mm_utilisateurs`.
 
+- [x] **Fiche recette** complète (`recette.php`, `assets/js/recette.js`) : quantités
+  recalculées par − / +, lignes à barrer, étapes à cocher, minuteurs (gardés si on recharge,
+  sonnerie et vibration), ma note et moyenne des autres, « Je l'ai faite aujourd'hui »,
+  recette privée, « Copier dans mes recettes » (photos comprises), impression propre,
+  mode cuisine (une étape à la fois, écran gardé allumé quand le navigateur le permet).
+
 Tables créées par l'étape 2 : `mm_groupes` et `mm_libelles` (groupes de libellés, remplis au
 départ avec Type de plat, Source, Régime, Saison, Occasion), `mm_recettes`,
 `mm_recettes_libelles`, `mm_ingredients` (lignes d'ingrédients analysées), `mm_photos`,
@@ -256,3 +262,4 @@ la partie correspondante existera.
 | 21/12/2026 | Page d'installation (tables `mm_…`, premier administrateur), connexion par lien magique et code à 6 chiffres, pages Membres et Réglages. |
 | 21/12/2026 | Étape 2 de la base (recettes, libellés, photos…), formulaire de création et de modification d'une recette avec photos, fiche recette simple. |
 | 21/12/2026 | Page Recettes : recherche, pop-up Filtrer, options d'affichage, sélection multiple. |
+| 21/12/2026 | Fiche recette complète : quantités ajustables, minuteurs, notes, « je l'ai faite », copie, mode cuisine. |

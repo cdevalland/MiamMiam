@@ -15,10 +15,19 @@ if (!$r) {
 $modifiable = peut_modifier($r, $moi);
 $aMoi = $r['utilisateur_id'] === $moi['id'];
 
-if (est_post() && csrf_ok() && ($_POST['action'] ?? '') === 'supprimer' && $modifiable) {
-    recette_supprimer($id);
-    aller('recettes.php?supprimee');
+if (est_post() && csrf_ok()) {
+    $action = (string) ($_POST['action'] ?? '');
+    if ($action === 'supprimer' && $modifiable) {
+        recette_supprimer($id);
+        aller('recettes.php?supprimee');
+    }
+    if ($action === 'copier' && !$aMoi) {
+        $nouvelle = recette_copier($r, $moi);
+        aller('recette.php?id=' . $nouvelle . '&copiee');
+    }
 }
+$notes = notes_resume($id, $moi['id']);
+$cuisinee = cuisinee_resume($id, $moi['id']);
 
 $ingredients = ingredients_analyser($r['ingredients']);
 $etapes = etapes_analyser($r['etapes']);
@@ -59,32 +68,53 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
 ?>
 <main class="page fiche">
   <?php if (isset($_GET['enregistree'])): ?><?= encadre('Recette enregistrée.') ?><?php endif; ?>
+  <?php if (isset($_GET['copiee'])): ?><?= encadre('Copiée dans tes recettes : tu peux maintenant l\'adapter à ta façon.') ?><?php endif; ?>
   <?php if (!empty($_GET['photos'])): ?><?= encadre((string) $_GET['photos'], 'erreur') ?><?php endif; ?>
 
   <div class="fiche__barre">
-    <span class="fiche__droits"><?php
+    <span class="fiche__droits" id="droits"><?php
       if ($aMoi) {
           echo $r['privee'] ? 'C\'est ta recette. Elle est privée : personne d\'autre ne la voit.'
               : ($moi['partage'] ? 'C\'est ta recette, partagée avec la famille.' : 'C\'est ta recette. Tu ne partages pas tes recettes (voir tes réglages).');
       } else {
-          echo 'Recette de ' . e($r['auteur']) . ' : tu peux la lire' . ($modifiable ? '. En tant qu\'administrateur, tu peux aussi la modifier.' : '.');
+          echo 'Recette de ' . e($r['auteur']) . ' : tu peux la lire, la noter et la copier' . ($modifiable ? '. En tant qu\'administrateur, tu peux aussi la modifier.' : '.');
       }
     ?></span>
-    <?php if ($modifiable): ?>
+    <?php if ($aMoi): ?>
       <a class="pilule pilule--rouge" href="recette-modifier.php?id=<?= $id ?>"><img src="assets/icones/couleur/crayon.svg" alt="" width="22" height="22"> Modifier</a>
-      <details class="fiche__menu">
-        <summary class="pilule" aria-label="Plus d'actions">···</summary>
-        <div class="fiche__menu-dedans">
-          <form method="post">
-            <?= champ_csrf() ?>
-            <input type="hidden" name="action" value="supprimer">
-            <input type="hidden" name="id" value="<?= $id ?>">
-            <p class="petit">Supprimer définitivement cette recette et ses photos ?</p>
-            <button type="submit" class="mini mini--danger"><img src="assets/icones/couleur/poubelle.svg" alt="" width="20" height="20"> Oui, supprimer</button>
-          </form>
-        </div>
-      </details>
+    <?php else: ?>
+      <form method="post">
+        <?= champ_csrf() ?>
+        <input type="hidden" name="action" value="copier">
+        <input type="hidden" name="id" value="<?= $id ?>">
+        <button type="submit" class="pilule pilule--rouge"><img src="assets/icones/couleur/presse-papiers.svg" alt="" width="22" height="22"> Copier dans mes recettes</button>
+      </form>
     <?php endif; ?>
+    <button type="button" class="pilule" id="imprimer"><img src="assets/icones/couleur/imprimante.svg" alt="" width="22" height="22"> <span class="cache-tel">Imprimer / PDF</span></button>
+    <details class="fiche__menu">
+      <summary class="pilule" aria-label="Plus d'actions">···</summary>
+      <div class="fiche__menu-dedans" role="menu">
+        <?php if ($aMoi): ?>
+          <button type="button" class="menu-ligne" role="menuitem" id="basculer-privee" data-privee="<?= $r['privee'] ? 1 : 0 ?>">
+            <?= $r['privee'] ? 'Partager à nouveau cette recette' : 'Rendre cette recette privée' ?></button>
+        <?php elseif ($modifiable): ?>
+          <a class="menu-ligne" role="menuitem" href="recette-modifier.php?id=<?= $id ?>">Modifier (administrateur)</a>
+        <?php endif; ?>
+        <button type="button" class="menu-ligne" role="menuitem" data-bientot="Bientôt : export JSON et texte.">Exporter (JSON, texte)</button>
+        <?php if ($modifiable): ?>
+          <details class="menu-suppr">
+            <summary class="menu-ligne menu-ligne--danger">Supprimer la recette<?= $aMoi ? '' : ' (administrateur)' ?></summary>
+            <form method="post">
+              <?= champ_csrf() ?>
+              <input type="hidden" name="action" value="supprimer">
+              <input type="hidden" name="id" value="<?= $id ?>">
+              <p class="petit">Supprimer définitivement cette recette et ses photos ?</p>
+              <button type="submit" class="mini mini--danger"><img src="assets/icones/couleur/poubelle.svg" alt="" width="20" height="20"> Oui, supprimer</button>
+            </form>
+          </details>
+        <?php endif; ?>
+      </div>
+    </details>
   </div>
 
   <div class="fiche__photos<?= count($r['photos']) > 1 ? ' fiche__photos--plusieurs' : '' ?>">
@@ -97,7 +127,8 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
         <img src="<?= e(icone_plat($type)) ?>" alt="" width="160" height="160">
       </div>
     <?php endif; ?>
-    <?php if ($r['privee']): ?><span class="fiche__privee">Recette privée</span><?php endif; ?>
+    <span class="fiche__privee" id="etiquette-privee"<?= $r['privee'] ? '' : ' hidden' ?>>Recette privée</span>
+    <?php if (!$r['photos']): ?><span class="fiche__sans-photo-txt">Pas encore de photo : icône du type de plat</span><?php endif; ?>
   </div>
 
   <div class="fiche__tete">
@@ -117,14 +148,41 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
   <?php if ($infos): ?>
     <div class="fiche__infos">
       <?php foreach ($infos as [$k, $val]): ?>
-        <div class="info"><span><?= e($k) ?></span><strong><?= e($val) ?></strong></div>
+        <div class="info"<?= $k === 'Pour' ? ' id="info-pour"' : '' ?>><span><?= e($k) ?></span><strong><?= e($val) ?></strong></div>
       <?php endforeach; ?>
     </div>
   <?php endif; ?>
 
+  <div class="ma-note">
+    <span class="ma-note__titre">Ma note</span>
+    <span class="etoiles-boutons" id="etoiles" data-note="<?= (int) $notes['moi'] ?>">
+      <?php for ($k = 1; $k <= 5; $k++): ?>
+        <button type="button" data-n="<?= $k ?>" aria-label="Donner <?= $k ?> étoile<?= $k > 1 ? 's' : '' ?>" aria-pressed="<?= $k <= (int) $notes['moi'] ? 'true' : 'false' ?>"><?= $k <= (int) $notes['moi'] ? '★' : '☆' ?></button>
+      <?php endfor; ?>
+    </span>
+    <span class="petit"><?= $notes['nb']
+      ? 'Les autres membres : ' . e(str_replace('.', ',', (string) round($notes['moyenne'], 1))) . '★ (' . $notes['nb'] . ' avis)'
+      : 'Pas encore notée par les autres membres' ?></span>
+  </div>
+
+  <?php if ($etapes): ?>
+    <button type="button" class="bouton-cuisine" id="ouvrir-cuisine">
+      <img src="assets/icones/3d/cuisinier.webp" alt="" width="32" height="32"> Mode cuisine</button>
+  <?php endif; ?>
+
   <div class="deux-colonnes">
-    <section class="carte-blanche carte-blanche--gauche">
-      <h2>Ingrédients</h2>
+    <section class="carte-blanche carte-blanche--gauche" id="ingredients">
+      <div class="carte__tete">
+        <h2>Ingrédients</h2>
+        <?php if ($r['portions']): ?>
+          <div class="portions">
+            <button type="button" id="moins" aria-label="Une part de moins">−</button>
+            <span id="portions-txt" aria-live="polite"><?= e(nombre_txt($r['portions']) . ' ' . ($r['portions_unite'] ?: '')) ?></span>
+            <button type="button" id="plus" aria-label="Une part de plus">+</button>
+          </div>
+        <?php endif; ?>
+      </div>
+      <p class="petit ajuste" id="ajuste" hidden></p>
       <?php if (!$ingredients): ?><p class="petit">Pas encore d'ingrédients.</p><?php endif; ?>
       <?php $partie = false; foreach ($ingredients as $ing): ?>
         <?php if ($ing['partie'] !== $partie): $partie = $ing['partie']; if ($partie !== null): ?>
@@ -139,21 +197,32 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
               $debut = $m[1];
               $fin = $m[2] . $fin;
           }
+          $qte = $debut !== '' ? trim(nombre_txt($ing['quantite']) . ($ing['quantite2'] !== null ? '-' . nombre_txt($ing['quantite2']) : '') . ' ' . ($ing['unite'] ?? '')) : '';
         ?>
-        <p class="ingredient"><?= $debut !== '' ? '<strong>' . e(rtrim($debut)) . '</strong> ' : '' ?><?= e($fin) ?></p>
+        <button type="button" class="ingredient" aria-pressed="false"><span class="case" aria-hidden="true">✓</span>
+          <span><?php if ($debut !== ''): ?><strong class="qte" data-q="<?= e((string) $ing['quantite']) ?>" data-q2="<?= e((string) $ing['quantite2']) ?>" data-u="<?= e((string) $ing['unite']) ?>" data-texte="<?= e(rtrim($debut)) ?>"><?= e(rtrim($debut)) ?></strong> <?php endif; ?><?= e($fin) ?></span></button>
       <?php endforeach; ?>
+      <button type="button" class="bouton-courses" disabled>Ajouter à la liste de courses (bientôt)</button>
     </section>
 
-    <section class="carte-blanche carte-blanche--gauche">
+    <section class="carte-blanche carte-blanche--gauche" id="etapes">
       <h2>Étapes</h2>
-      <?php if (!$etapes): ?><p class="petit">Pas encore d'étapes.</p><?php endif; ?>
+      <?php if (!$etapes): ?><p class="petit">Pas encore d'étapes.</p>
+      <?php else: ?><p class="petit">Touche le numéro d'une étape pour la marquer comme faite.</p><?php endif; ?>
       <?php foreach ($etapes as $p): ?>
         <?php if ($p['nom'] !== null): ?><h3 class="sous-partie"><?= e($p['nom']) ?></h3><?php endif; ?>
-        <ol class="etapes" start="<?= $p['etapes'][0]['num'] ?? 1 ?>">
-          <?php foreach ($p['etapes'] as $et): ?>
-            <li><?= e($et['texte']) ?></li>
-          <?php endforeach; ?>
-        </ol>
+        <?php foreach ($p['etapes'] as $et): ?>
+          <div class="etape" data-num="<?= $et['num'] ?>" data-partie="<?= e((string) $p['nom']) ?>" data-minutes="<?= (int) $et['minutes'] ?>">
+            <button type="button" class="etape__num" aria-pressed="false" aria-label="Étape <?= $et['num'] ?>, à faire"><?= $et['num'] ?></button>
+            <div class="etape__corps">
+              <span class="etape__txt"><?= e($et['texte']) ?></span>
+              <?php if ($et['minutes']): ?>
+                <button type="button" class="mini mini--jaune minuteur-lancer" data-minutes="<?= (int) $et['minutes'] ?>">
+                  <img src="assets/icones/couleur/minuteur.svg" alt="" width="18" height="18"> Minuteur <?= e(duree_txt($et['minutes'])) ?></button>
+              <?php endif; ?>
+            </div>
+          </div>
+        <?php endforeach; ?>
       <?php endforeach; ?>
     </section>
   </div>
@@ -181,13 +250,23 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
     </section>
   <?php endif; ?>
 
-  <?php
-    $source = array_values(array_filter($r['libelles'], fn($l) => $l['code'] === 'source'))[0]['nom'] ?? null;
-    if ($source || $r['source_url']): ?>
-    <section class="carte-blanche carte-blanche--gauche">
-      <p><strong>Source :</strong> <?= e($source ?? '') ?>
-        <?php if ($r['source_url']): ?> · <a class="lien" href="<?= e($r['source_url']) ?>" target="_blank" rel="noopener">voir la recette d'origine</a><?php endif; ?></p>
-    </section>
-  <?php endif; ?>
+  <?php $source = array_values(array_filter($r['libelles'], fn($l) => $l['code'] === 'source'))[0]['nom'] ?? null; ?>
+  <section class="carte-blanche carte-blanche--gauche fiche__fin">
+    <div class="fiche__fin-texte">
+      <?php if ($source || $r['source_url']): ?>
+        <span><strong>Source :</strong> <?= e($source ?? '') ?>
+          <?php if ($r['source_url']): ?> · <a class="lien" href="<?= e($r['source_url']) ?>" target="_blank" rel="noopener">voir la recette d'origine</a><?php endif; ?></span>
+      <?php endif; ?>
+      <span id="cuisinee-txt"><?= $cuisinee['nb']
+        ? 'Cuisinée par toi ' . $cuisinee['nb'] . ' fois, dernière fois le ' . e($cuisinee['derniere']) . '.'
+        : 'Tu ne l\'as pas encore faite.' ?></span>
+    </div>
+    <button type="button" class="bouton-vert" id="faite">Je l'ai faite aujourd'hui</button>
+  </section>
 </main>
-<?php fin_page(); ?>
+<div class="minuteurs" id="minuteurs" aria-live="polite"></div>
+
+<script id="donnees-recette" type="application/json"><?= json_encode([
+    'id' => $id, 'titre' => $r['titre'], 'portions' => $r['portions'], 'unite' => (string) $r['portions_unite'],
+], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+<?php fin_page(['js' => ['js/recette.js']]); ?>
