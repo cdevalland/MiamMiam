@@ -69,19 +69,69 @@
     cherche.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.preventDefault(); });
   }
 
-  // Import depuis un lien : la lecture du site peut prendre quelques secondes
+  // Import depuis un lien. Un seul bouton : « Coller et importer » lit le presse-papier ;
+  // il devient « Importer » dès qu'on tape une adresse à la main. Coller soi-même une
+  // adresse dans le champ lance aussi l'import.
   const formImport = document.getElementById('form-import');
   if (formImport) {
+    const lien = formImport.querySelector('[name="lien"]');
+    const bouton = formImport.querySelector('button[type="submit"]');
+    const alerte = document.getElementById('import-alerte');
+    const peutLire = !!(navigator.clipboard && navigator.clipboard.readText);
+    let coller = peutLire;
+
+    const afficher = () => { bouton.disabled = false; bouton.textContent = coller ? '📋 Coller et importer' : 'Importer'; };
+    const alerter = (texte) => { alerte.textContent = texte; alerte.hidden = !texte; };
+    // L'adresse web contenue dans un texte (« Regarde : https://… »), ou '' s'il n'y en a pas
+    const trouverLien = (texte) => {
+      const t = texte.trim();
+      const m = t.match(/https?:\/\/[^\s<>"]+/i);
+      if (m) return m[0].replace(/[.,;:!?)\]»]+$/, '');
+      return /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?$/i.test(t) ? t : '';
+    };
+    const importer = (texte) => {
+      const adresse = trouverLien(texte);
+      lien.value = adresse || texte.trim().slice(0, 300);
+      if (adresse) {
+        alerter('');
+        formImport.requestSubmit();
+      } else {
+        alerter(texte.trim() ? 'Ce que tu as copié n\'est pas un lien. Copie l\'adresse de la recette, puis recommence.'
+          : 'Le presse-papier ne contient pas de texte. Copie l\'adresse de la recette, puis recommence.');
+      }
+    };
+
+    bouton.addEventListener('click', async (ev) => {
+      // La touche Entrée dans le champ déclenche aussi ce clic : on importe alors ce qui est écrit
+      if (!coller || (ev.detail === 0 && document.activeElement === lien && lien.value.trim())) return;
+      ev.preventDefault();
+      let texte;
+      try {
+        texte = await navigator.clipboard.readText();
+      } catch (e) {
+        alerter('Le navigateur n\'a pas laissé lire le presse-papier. Colle l\'adresse toi-même dans le champ : l\'import démarrera tout seul.');
+        lien.focus();
+        return;
+      }
+      importer(texte);
+    });
+    lien.addEventListener('paste', (ev) => {
+      const texte = ev.clipboardData ? ev.clipboardData.getData('text') : '';
+      if (!trouverLien(texte)) return; // un bout d'adresse, par exemple : on laisse faire
+      ev.preventDefault();
+      importer(texte);
+    });
+    lien.addEventListener('input', () => {
+      coller = peutLire && !lien.value.trim();
+      alerter('');
+      afficher();
+    });
     formImport.addEventListener('submit', () => {
-      const b = formImport.querySelector('button[type="submit"]');
-      b.disabled = true;
-      b.textContent = 'Lecture…';
+      bouton.disabled = true;
+      bouton.textContent = 'Lecture…';
     });
-    window.addEventListener('pageshow', () => {
-      const b = formImport.querySelector('button[type="submit"]');
-      b.disabled = false;
-      b.textContent = 'Importer';
-    });
+    window.addEventListener('pageshow', afficher);
+    afficher();
   }
 
   // Éviter de perdre un formulaire rempli en quittant la page par erreur
