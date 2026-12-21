@@ -81,7 +81,7 @@ l'envoi au seul dossier `cmath/MiamMiam/` (aucune suppression en dehors).
   - **n'envoie jamais** `config.php`, le dossier `photos/`, `.git`, `.github` ni les fichiers `.md`.
   - utilise le FTP simple (`protocol: ftp`) : OVH Perso refuse le FTP chiffré (FTPS),
     le premier essai en FTPS a échoué le 21/12/2026 sans rien écrire sur le serveur.
-- [ ] Vérifier un premier déploiement réel (**à venir**, juste après la fusion de l'écran d'accueil).
+- [x] Premier déploiement réel réussi le 21/12/2026 (37 fichiers envoyés, aucune suppression), écran d'accueil vérifié par Chris.
 
 ---
 
@@ -106,12 +106,24 @@ jamais dans Git.
 - [x] Modèle `config.sample.php` fourni dans le dépôt (21/12/2026).
 - [x] Le fichier `.htaccess` interdit la lecture de `config.php`, `config.sample.php` et des
   fichiers `.md` depuis le web, ainsi que du dossier `inc/`.
-- [ ] Créer `config.php` (**à venir**) :
-  1. copier `config.sample.php` en `config.php` sur son PC ;
-  2. y mettre : serveur MySQL, nom de la base, utilisateur, mot de passe
-     (valeurs trouvées dans l'espace client OVH, voir section 5) ;
-  3. l'envoyer avec **FileZilla** dans `/home/devallt/cmath/MiamMiam/` ;
-  4. ne jamais l'ajouter à Git.
+- [ ] Créer `config.php` sur le serveur (**en cours**, Chris) :
+  1. Dans la copie locale (`/home/chris/Documents/Cuisine/MiamMiam`), faire `git pull`,
+     puis copier `config.sample.php` en `config.php` (Git l'ignore, il ne partira pas sur GitHub).
+  2. Remplir la partie `db` :
+     - `serveur` : `devalltmiammiam.mysql.db` (déjà mis) ;
+     - `base` et `utilisateur` : noms affichés dans l'espace client OVH, *Web Cloud >
+       Hébergements > (votre hébergement) > Bases de données* (colonnes « Nom de la base »
+       et « Nom d'utilisateur ») ;
+     - `mot_de_passe` : celui choisi à la création de la base. Oublié ? Même écran, bouton
+       « … » de la base > *Modifier le mot de passe* ;
+     - `port` : laisser `3306` ; `prefixe` : laisser `mm_`.
+  3. Avec **FileZilla**, l'envoyer dans `/home/devallt/cmath/MiamMiam/` (à côté de `index.php`).
+  4. Ouvrir https://cmath.xyz/MiamMiam/verification.php : toutes les lignes doivent être ✅.
+     La page n'affiche jamais les identifiants. En cas de ❌ elle dit quoi corriger
+     (mot de passe refusé, nom de base inconnu, serveur injoignable…).
+  5. Ne jamais ajouter `config.php` à Git ni coller le mot de passe dans une discussion.
+
+Pour l'instant, seule la page de vérification utilise la base : aucune table n'existe encore.
 
 L'envoi automatique (section 4) ne touche jamais à ce fichier.
 
@@ -192,3 +204,4 @@ la partie correspondante existera.
 | 21/12/2026 | Création de ce fichier `installation.md`. |
 | 21/12/2026 | Écran d'accueil, PWA, `config.sample.php`, `.gitignore`, `.htaccess` et workflow de déploiement FTP `deploy.yml`. |
 | 21/12/2026 | Premier envoi en FTPS refusé par OVH (rien d'écrit) ; passage du workflow en FTP simple. |
+| 21/12/2026 | Premier déploiement réussi. Ajout de `inc/bdd.php` (connexion MySQL) et de la page `verification.php`. |
