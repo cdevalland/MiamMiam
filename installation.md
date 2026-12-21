@@ -265,3 +265,4 @@ la partie correspondante existera.
 | 21/12/2026 | Fiche recette complète : quantités ajustables, minuteurs, notes, « je l'ai faite », copie, mode cuisine. |
 | 21/12/2026 | Étape 3 de la base : le libellé Source « IGBA » devient « IG Bas » (les recettes gardent leur libellé). |
 | 21/12/2026 | Import d'une recette depuis un lien (fiches schema.org/Recipe) et test des connexions sortantes dans `verification.php`. |
+| 21/12/2026 | Étape 4 de la base et connecteur Claude (`mcp.php`, `autoriser.php`, `oauth-*.php`) : créer une recette depuis une photo dans l'application Claude. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables**, puis suivre Réglages > Connecteur Claude. Le fichier `.htaccess` contient l'adresse `/MiamMiam/` (ligne `RewriteBase`) : à changer si le site change de dossier. |

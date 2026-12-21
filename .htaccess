@@ -21,3 +21,16 @@ AddType font/woff2 .woff2
     Header set Cache-Control "no-cache"
 </Files>
 </IfModule>
+
+# Connecteur Claude : adresses où Claude vient lire comment se connecter (voir inc/oauth.php)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /MiamMiam/
+    RewriteRule ^\.well-known/(openid-configuration|oauth-authorization-server)$ oauth-infos.php?quoi=serveur [L]
+    RewriteRule ^\.well-known/oauth-protected-resource$ oauth-infos.php?quoi=ressource [L]
+</IfModule>
+
+# Sans cette ligne, Apache ne transmet pas à PHP le jeton envoyé par Claude
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+</IfModule>

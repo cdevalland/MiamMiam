@@ -265,6 +265,12 @@ code { background: var(--carte); padding: 1px 6px; border-radius: 6px; font-size
 
 .bouton--carte { box-shadow: 0 4px 0 var(--trait); border: 2px solid var(--trait); }
 .liens-admin { display: flex; flex-wrap: wrap; gap: 12px; }
+.liste-droits { text-align: left; max-width: 380px; margin: 0 auto 14px; padding-left: 22px; display: grid; gap: 6px; }
+.mode-emploi { margin-top: 14px; }
+.mode-emploi summary { min-height: 40px; font-weight: 600; cursor: pointer; }
+.mode-emploi ol { margin: 6px 0; padding-left: 24px; display: grid; gap: 10px; }
+.a-copier { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.a-copier code { background: #f6ece6; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; }
 
 .encadre { padding: 12px 16px; border-radius: 16px; text-align: left; margin: 0 0 16px; }
 .encadre--ok { background: #dff3e8; color: #1f5f3b; }
