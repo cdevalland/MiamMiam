@@ -13,63 +13,7 @@ $tuiles = [
     ['id' => 'planification', 'titre' => 'Planification des repas', 'icone' => 'planification', 'detail' => 'Les menus de la semaine',           'bientot' => true],
 ];
 ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MiamMiam</title>
-<meta name="description" content="Les recettes de cuisine de la famille, la cave, le congélateur et les courses.">
-<meta name="theme-color" content="#e8452c">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="assets/icones/favicon.png">
-<link rel="apple-touch-icon" href="assets/icones/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="MiamMiam">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="preload" href="assets/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/miammiam.css?v=<?= MM_VERSION ?>">
-</head>
-<body>
-
-<header class="entete">
-  <div class="entete__dedans">
-    <a class="marque" href="./">
-      <img src="assets/icones/3d/cuisinier.webp" alt="" width="56" height="56">
-      <span class="marque__texte">
-        <span class="marque__nom">MiamMiam</span>
-        <span class="marque__qui">
-          <img src="assets/icones/couleur/personne.svg" alt="" width="18" height="18">
-          <?php if ($utilisateur): ?>
-            <?= e($utilisateur['nom'] ?? '') ?>
-          <?php else: ?>
-            Non connecté
-          <?php endif; ?>
-        </span>
-      </span>
-    </a>
-
-    <div class="entete__actions">
-      <button type="button" class="bouton-rond" data-bientot="Les réglages arrivent bientôt." aria-label="Réglages" title="Réglages">
-        <img src="assets/icones/couleur/engrenage.svg" alt="" width="26" height="26">
-      </button>
-      <?php if ($utilisateur): ?>
-        <form method="post" action="deconnexion.php">
-          <input type="hidden" name="csrf" value="<?= e(jeton_csrf()) ?>">
-          <button type="submit" class="bouton">
-            <img src="assets/icones/couleur/porte.svg" alt="" width="24" height="24">
-            <span class="bouton__texte">Déconnexion</span>
-          </button>
-        </form>
-      <?php else: ?>
-        <button type="button" class="bouton" data-bientot="La connexion par lien magique arrive bientôt.">
-          <img src="assets/icones/couleur/cle.svg" alt="" width="24" height="24">
-          <span class="bouton__texte">Connexion</span>
-        </button>
-      <?php endif; ?>
-    </div>
-  </div>
-</header>
+<?php debut_page(); ?>
 
 <main class="accueil">
   <h1 class="visuellement-cache">Accueil</h1>
@@ -86,8 +30,4 @@ $tuiles = [
   </nav>
 </main>
 
-<div class="message" id="message" role="status" aria-live="polite"></div>
-
-<script src="assets/js/miammiam.js?v=<?= MM_VERSION ?>" defer></script>
-</body>
-</html>
+<?php fin_page(); ?>

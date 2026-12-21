@@ -24,4 +24,8 @@ return [
 
     // Adresse publique du site (avec la barre oblique finale)
     'url' => 'https://cmath.xyz/MiamMiam/',
+
+    // Facultatif : adresse d'expédition des mails de connexion
+    // (miammiam@cmath.xyz si cette ligne est absente)
+    // 'mail_expediteur' => 'miammiam@cmath.xyz',
 ];

@@ -136,6 +136,13 @@ L'envoi automatique (section 4) ne touche jamais à ce fichier.
 La connexion au site se fera par un lien (et un code à 6 chiffres) reçu par mail.
 
 - [x] Décidé : les mails partiront de l'hébergement OVH, depuis une adresse `@cmath.xyz`.
+- [x] Connexion par lien magique codée (PR « Connexion et membres ») : `connexion.php`,
+  `inc/auth.php`. Le mail contient un lien (15 min, usage unique) et un code à 6 chiffres.
+  Expéditeur par défaut : `miammiam@cmath.xyz` ; on peut le changer dans `config.php`
+  avec la ligne `'mail_expediteur' => 'autre@cmath.xyz',`.
+  Limites : 3 demandes par adresse par quart d'heure, 10 par adresse IP par heure,
+  5 essais de code par mail. Connexion d'un appareil : environ 1 an, prolongée à l'usage.
+- [ ] Tester la réception d'un vrai mail de connexion sur le serveur.
 - [ ] Réglage DNS **SPF** du domaine `cmath.xyz` pour que les mails ne tombent pas
   en spam (**à venir**, à faire ensemble).
 
@@ -153,8 +160,24 @@ La connexion au site se fera par un lien (et un code à 6 chiffres) reçu par ma
   Fluent Emoji de Microsoft (`assets/icones/3d/` et `assets/icones/couleur/`, licence MIT
   dans `assets/icones/LICENSE`). Aucun appel à Google Fonts.
 
-- [ ] Page d'installation qui crée les tables `mm_…` dans la base (**à venir**).
-- [ ] Création du premier compte administrateur (**à venir**).
+- [x] Page d'installation `installation.php` : crée et met à jour les tables `mm_…`
+  (étapes numérotées dans `inc/schema.php`, numéro de la dernière étape appliquée gardé dans
+  `mm_parametres`). Tant qu'aucun administrateur n'existe, la page est ouverte ; ensuite elle
+  est réservée aux administrateurs. Quand une nouvelle version du site demande une mise à jour
+  de la base, un bandeau jaune le signale aux administrateurs.
+- [x] Création du premier administrateur sur cette même page : prénom, adresse mail et, pour
+  prouver qu'on est le propriétaire du site, le **mot de passe de la base MySQL** (celui de
+  `config.php`). L'administrateur est connecté tout de suite, sans mail.
+- [ ] Tables créées et premier administrateur (Chris) créé sur le serveur.
+- [x] Page **Membres** (`membres.php`, administrateurs) : ajouter un membre (prénom, mail, rôle,
+  mail d'invitation facultatif), nommer ou retirer un administrateur, désactiver un membre
+  (déconnecté aussitôt de tous ses appareils) ou le réactiver, corriger un prénom.
+- [x] Page **Réglages** (`reglages.php`, engrenage) : prénom, « Partager mes recettes »,
+  déconnexion de tous ses appareils, liens Membres et Installation pour les administrateurs.
+
+Tables créées par l'étape 1 : `mm_parametres`, `mm_utilisateurs`, `mm_jetons` (liens et codes,
+seule leur empreinte est gardée), `mm_appareils` (connexions d'environ 1 an),
+`mm_demandes` (pour limiter les envois de mails).
 
 ---
 
@@ -183,13 +206,15 @@ la partie correspondante existera.
    `/home/devallt/cmath/MiamMiam/`. Vérifier avec https://cmath.xyz/MiamMiam/verification.php (tout doit être ✅).
 6. **Déploiement** : lancer le workflow de déploiement (merge sur `main`, ou relance
    manuelle dans l'onglet *Actions* de GitHub) pour envoyer les fichiers du site.
-7. **Tables** : ouvrir la page d'installation du site pour créer les tables `mm_…`.
-   *(à venir)*
-8. **Administrateur** : créer le premier compte administrateur. *(à venir)*
+7. **Tables** : ouvrir https://cmath.xyz/MiamMiam/installation.php et toucher
+   « Créer / mettre à jour les tables ».
+8. **Administrateur** : sur la même page, créer le premier administrateur (prénom, mail,
+   mot de passe de la base MySQL). Ajouter ensuite les membres depuis la page Membres.
+   Si on restaure une sauvegarde de la base, les membres y sont déjà.
 9. **Photos** : si on restaure une sauvegarde, renvoyer le dossier des photos avec
    FileZilla (il n'est pas dans Git). *(à venir)*
 10. **Mails** : vérifier le réglage SPF du domaine `cmath.xyz` et tester la réception
-    d'un mail de connexion. *(à venir)*
+    d'un mail de connexion (bouton Connexion, puis son adresse).
 11. **Vérification** : ouvrir https://cmath.xyz/MiamMiam/ et se connecter.
 
 ---
@@ -208,3 +233,4 @@ la partie correspondante existera.
 | 21/12/2026 | Premier envoi en FTPS refusé par OVH (rien d'écrit) ; passage du workflow en FTP simple. |
 | 21/12/2026 | Premier déploiement réussi. Ajout de `inc/bdd.php` (connexion MySQL) et de la page `verification.php`. |
 | 21/12/2026 | `config.php` déposé sur le serveur ; page de vérification entièrement verte (connexion MySQL OK). |
+| 21/12/2026 | Page d'installation (tables `mm_…`, premier administrateur), connexion par lien magique et code à 6 chiffres, pages Membres et Réglages. |
