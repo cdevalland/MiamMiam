@@ -507,6 +507,64 @@ function ingredients_ranger(int $recetteId, ?string $texte): void
     }
 }
 
+/** Combien de fois ce membre a cuisiné la recette, et la dernière fois. */
+function cuisinee_resume(int $recetteId, int $utilisateurId): array
+{
+    $st = bdd()->prepare('SELECT COUNT(*) AS nb, MAX(le) AS derniere FROM ' . table('cuisinees') . ' WHERE recette_id = ? AND utilisateur_id = ?');
+    $st->execute([$recetteId, $utilisateurId]);
+    $x = $st->fetch();
+    return ['nb' => (int) $x['nb'], 'derniere' => $x['derniere'] ? date('d/m/Y', strtotime($x['derniere'])) : null];
+}
+
+/** Ma note et la moyenne des autres membres. */
+function notes_resume(int $recetteId, int $utilisateurId): array
+{
+    $st = bdd()->prepare('SELECT utilisateur_id, note FROM ' . table('notes') . ' WHERE recette_id = ?');
+    $st->execute([$recetteId]);
+    $moi = null;
+    $autres = [];
+    foreach ($st->fetchAll() as $n) {
+        if ((int) $n['utilisateur_id'] === $utilisateurId) {
+            $moi = (int) $n['note'];
+        } else {
+            $autres[] = (int) $n['note'];
+        }
+    }
+    return ['moi' => $moi, 'moyenne' => $autres ? array_sum($autres) / count($autres) : null, 'nb' => count($autres)];
+}
+
+/** Copie une recette dans les recettes d'un membre (libellés et photos compris). Renvoie le nouvel id. */
+function recette_copier(array $r, array $moi): int
+{
+    $db = bdd();
+    $db->beginTransaction();
+    try {
+        $db->prepare('INSERT INTO ' . table('recettes') . ' (utilisateur_id, titre, description, source_url, portions, portions_unite, prep_min, cuisson_min, repos_min,
+            ingredients, etapes, notes, privee, copie_de, copie_de_txt, cree_le, modifie_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)')
+            ->execute([$moi['id'], $r['titre'], $r['description'], $r['source_url'], $r['portions'], $r['portions_unite'], $r['prep_min'], $r['cuisson_min'],
+                $r['repos_min'], $r['ingredients'], $r['etapes'], $r['notes'], $r['id'], mb_substr('copiée de la recette de ' . $r['auteur'], 0, 250), maintenant(), maintenant()]);
+        $id = (int) $db->lastInsertId();
+        $ins = $db->prepare('INSERT INTO ' . table('recettes_libelles') . ' (recette_id, libelle_id) VALUES (?, ?)');
+        foreach ($r['libelles'] as $l) {
+            $ins->execute([$id, $l['id']]);
+        }
+        ingredients_ranger($id, $r['ingredients']);
+        $d = dossier_photos();
+        $insP = $db->prepare('INSERT INTO ' . table('photos') . ' (recette_id, fichier, largeur, hauteur, principale, ordre, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        foreach ($r['photos'] as $k => $ph) {
+            $nouveau = bin2hex(random_bytes(12));
+            if (@copy("$d/{$ph['fichier']}.webp", "$d/$nouveau.webp") && @copy("$d/{$ph['fichier']}-v.webp", "$d/$nouveau-v.webp")) {
+                $insP->execute([$id, $nouveau, $ph['largeur'], $ph['hauteur'], $ph['principale'], $k, maintenant()]);
+            }
+        }
+        $db->commit();
+        return $id;
+    } catch (Throwable $ex) {
+        $db->rollBack();
+        throw $ex;
+    }
+}
+
 /** Supprime une recette et ses photos. */
 function recette_supprimer(int $id): void
 {
