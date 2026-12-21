@@ -417,8 +417,10 @@ function dossier_photos(): string
         mkdir($d, 0755, true);
     }
     // Aucun script ne doit pouvoir s'exécuter dans ce dossier, et pas de liste des fichiers.
-    if (!is_file("$d/.htaccess")) {
-        file_put_contents("$d/.htaccess", "Options -Indexes\n<FilesMatch \"\\.(php|phtml|phar|pl|py|cgi|sh)$\">\n    Require all denied\n</FilesMatch>\nphp_flag engine off\n");
+    // Pas de « php_flag » ici : chez OVH (PHP-FPM), Apache refuse alors tout le dossier (erreur 500).
+    $regles = "Options -Indexes\n<FilesMatch \"\\.(php\\d?|phtml|phar|pl|py|cgi|sh)$\">\n    Require all denied\n</FilesMatch>\n";
+    if (!is_file("$d/.htaccess") || file_get_contents("$d/.htaccess") !== $regles) {
+        file_put_contents("$d/.htaccess", $regles);
     }
     return $d;
 }

@@ -8,6 +8,7 @@ require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/recettes.php';
 
 $moi = exiger_connexion();
+dossier_photos(); // crée le dossier et tient ses règles d'accès à jour
 $recettes = recettes_liste($moi);
 $groupes = groupes_libelles();
 
