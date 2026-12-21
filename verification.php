@@ -5,6 +5,8 @@
  */
 require __DIR__ . '/inc/init.php';
 require_once __DIR__ . '/inc/bdd.php';
+require_once __DIR__ . '/inc/recettes.php';
+require_once __DIR__ . '/inc/import.php';
 
 $tests = [];
 
@@ -36,6 +38,20 @@ if ($rempli) {
 
 $tests[] = ['Version de PHP', version_compare(PHP_VERSION, '8.1', '>='), 'PHP ' . PHP_VERSION . ' (8.1 minimum)'];
 $tests[] = ['Extension PDO MySQL', extension_loaded('pdo_mysql'), ''];
+$tests[] = ['Extensions pour l\'import de recettes (curl, dom, gd)', extension_loaded('curl') && extension_loaded('dom') && extension_loaded('gd'), ''];
+
+// Le serveur a-t-il le droit d'aller lire d'autres sites ? (seulement pour une personne connectée)
+if (utilisateur_connecte()) {
+    try {
+        telecharger('https://schema.org/Recipe', 2 * 1024 * 1024);
+        $tests[] = ['Lecture d\'un autre site (import depuis un lien)', true, ''];
+    } catch (RuntimeException $ex) {
+        $tests[] = ['Lecture d\'un autre site (import depuis un lien)', false,
+            $ex->getMessage() . ' Si cela dure, demander au support OVH d\'ouvrir les connexions sortantes (ports 80 et 443).'];
+    }
+} else {
+    $tests[] = ['Lecture d\'un autre site : non testée', true, 'Connecte-toi, puis recharge cette page pour lancer ce test.'];
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">

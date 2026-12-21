@@ -69,6 +69,21 @@
     cherche.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.preventDefault(); });
   }
 
+  // Import depuis un lien : la lecture du site peut prendre quelques secondes
+  const formImport = document.getElementById('form-import');
+  if (formImport) {
+    formImport.addEventListener('submit', () => {
+      const b = formImport.querySelector('button[type="submit"]');
+      b.disabled = true;
+      b.textContent = 'Lecture…';
+    });
+    window.addEventListener('pageshow', () => {
+      const b = formImport.querySelector('button[type="submit"]');
+      b.disabled = false;
+      b.textContent = 'Importer';
+    });
+  }
+
   // Éviter de perdre un formulaire rempli en quittant la page par erreur
   const form = document.getElementById('form-recette');
   if (form) {
