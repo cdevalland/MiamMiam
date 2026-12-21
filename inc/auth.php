@@ -178,6 +178,34 @@ function ouvrir_appareil(int $utilisateurId): void
     poser_cookie('miammiam_appareil', $jeton, MM_DUREE_APPAREIL);
 }
 
+/**
+ * Retient la page d'autorisation du connecteur Claude, pour y revenir après la connexion.
+ * Aucune autre adresse n'est acceptée (voir apres_connexion).
+ */
+function retenir_retour(): void
+{
+    poser_cookie('miammiam_retour', (string) ($_SERVER['QUERY_STRING'] ?? ''), 20 * 60);
+}
+
+/** Vrai si la personne se connecte pour autoriser Claude. */
+function retour_attendu(): bool
+{
+    return (string) ($_COOKIE['miammiam_retour'] ?? '') !== '';
+}
+
+/** Après la connexion : retour à l'autorisation de Claude si elle était en cours, sinon à l'accueil. */
+function apres_connexion(): never
+{
+    $retour = (string) ($_COOKIE['miammiam_retour'] ?? '');
+    if ($retour !== '') {
+        poser_cookie('miammiam_retour', '', -1);
+        if (preg_match('/^[A-Za-z0-9%&=._~+:\/-]{1,3000}$/', $retour)) {
+            aller('autoriser.php?' . $retour);
+        }
+    }
+    aller('./');
+}
+
 /** Marque un jeton comme utilisé, ainsi que les autres jetons en attente du même membre. */
 function consommer_jetons(int $utilisateurId): void
 {

@@ -35,7 +35,7 @@ if (est_post()) {
         if ($id) {
             ouvrir_appareil($id);
             poser_cookie('miammiam_attente', '', -1);
-            aller('./');
+            apres_connexion();
         }
         $erreur = 'Ce code ne marche pas : il est faux, a déjà servi ou a plus de 15 minutes.';
         $mailAttente = mail_propre($mail) ?: $mailAttente;
@@ -45,7 +45,7 @@ if (est_post()) {
         if ($id) {
             ouvrir_appareil($id);
             poser_cookie('miammiam_attente', '', -1);
-            aller('./');
+            apres_connexion();
         }
         $erreur = 'Ce lien ne marche plus : il a déjà servi ou a plus de 15 minutes. Demande un nouveau mail.';
         $etape = 'mail';
@@ -57,7 +57,7 @@ if (est_post()) {
 } elseif (isset($_GET['code'])) {
     $etape = 'code';
 } elseif (utilisateur_connecte()) {
-    aller('./');
+    apres_connexion();
 }
 
 debut_page(['titre' => 'Connexion', 'retour' => './']);
@@ -84,6 +84,9 @@ debut_page(['titre' => 'Connexion', 'retour' => './']);
         à 6 chiffres, valables 15 minutes.</p>
       <p class="petit">Tu peux cliquer sur le lien, ou taper le code ici. Sur iPhone, si tu utilises
         l'icône MiamMiam de l'écran d'accueil, tape plutôt le code.</p>
+      <?php if (retour_attendu()): ?>
+        <?= encadre('Tu es en train de relier Claude à MiamMiam : tape le code ici, dans cette fenêtre, plutôt que d\'ouvrir le lien du mail.') ?>
+      <?php endif; ?>
 
       <?php if ($mailTest): ?>
         <div class="encadre encadre--test">

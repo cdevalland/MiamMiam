@@ -24,6 +24,11 @@
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-bientot]');
     if (b) afficher(b.dataset.bientot);
+    const c = ev.target.closest('[data-copier]');
+    if (c) {
+      const copie = navigator.clipboard ? navigator.clipboard.writeText(c.dataset.copier) : Promise.reject();
+      copie.then(() => afficher('Adresse copiée'), () => afficher('Copie impossible : sélectionne l\'adresse à la main'));
+    }
   });
 
   // PWA : le service worker permet d'installer MiamMiam sur l'écran d'accueil

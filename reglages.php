@@ -1,9 +1,10 @@
 <?php
 /*
- * Réglages personnels : prénom, partage de ses recettes, appareils connectés.
+ * Réglages personnels : prénom, partage de ses recettes, appareils connectés, connecteur Claude.
  * Les administrateurs y trouvent aussi les liens vers Membres et Installation.
  */
 require __DIR__ . '/inc/init.php';
+require __DIR__ . '/inc/oauth.php';
 
 $moi = exiger_connexion();
 $tU = table('utilisateurs');
@@ -27,15 +28,21 @@ if (est_post()) {
         fermer_tous_appareils($moi['id']);
         poser_cookie('miammiam_appareil', '', -1);
         aller('./');
+    } elseif ($action === 'claude' && schema_a_jour()) {
+        couper_claude($moi['id']);
+        aller('reglages.php?claude#claude');
     }
 }
 if (isset($_GET['ok'])) {
     $ok = 'Réglages enregistrés.';
+} elseif (isset($_GET['claude'])) {
+    $ok = 'Claude n\'a plus accès à MiamMiam.';
 }
 
 $st = bdd()->prepare('SELECT COUNT(*) FROM ' . table('appareils') . ' WHERE utilisateur_id = ? AND expire_le > NOW()');
 $st->execute([$moi['id']]);
 $nbAppareils = (int) $st->fetchColumn();
+$claude = schema_a_jour() ? connexions_claude($moi['id']) : null; // null : base pas encore à jour
 
 debut_page(['titre' => 'Réglages', 'retour' => './']);
 ?>
@@ -72,6 +79,40 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
       <input type="hidden" name="action" value="partout">
       <button type="submit" class="mini mini--danger">Me déconnecter de tous mes appareils</button>
     </form>
+  </section>
+
+  <section class="carte-blanche carte-blanche--gauche" id="claude">
+    <h2>Connecteur Claude</h2>
+    <p>Photographie une page de livre dans l'application Claude, et demande-lui de créer la recette
+      dans MiamMiam. Il faut ton propre compte Claude.</p>
+    <?php if ($claude === null): ?>
+      <p class="petit">Disponible dès que la base de MiamMiam aura été mise à jour (page Installation).</p>
+    <?php else: ?>
+      <?php if ($claude): ?>
+        <?php $vu = max(array_map(fn($c) => (string) ($c['vu_le'] ?? $c['cree_le']), $claude)); ?>
+        <?= encadre('Claude est relié à MiamMiam. Dernière utilisation : ' . date('d/m/Y à H:i', strtotime($vu)) . '.') ?>
+        <form method="post">
+          <?= champ_csrf() ?>
+          <input type="hidden" name="action" value="claude">
+          <button type="submit" class="mini mini--danger">Couper l'accès de Claude</button>
+        </form>
+      <?php endif; ?>
+      <details class="mode-emploi"<?= $claude ? '' : ' open' ?>>
+        <summary>Comment relier Claude</summary>
+        <ol>
+          <li>Copie l'adresse du connecteur :
+            <span class="a-copier"><code><?= e(url_connecteur()) ?></code>
+              <button type="button" class="mini" data-copier="<?= e(url_connecteur()) ?>">Copier</button></span></li>
+          <li>Ouvre <a class="lien" href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">les connecteurs de Claude</a>
+            dans un navigateur, sur ordinateur de préférence.</li>
+          <li>Choisis « + », puis « Ajouter un connecteur personnalisé », et colle l'adresse.</li>
+          <li>Valide, puis touche « Autoriser Claude » quand MiamMiam te le demande.</li>
+        </ol>
+        <p class="petit">Le connecteur marche ensuite aussi dans l'application Claude du téléphone. Envoie une photo de la page
+          et écris par exemple : « Crée cette recette dans MiamMiam, source IG Bas ». Dans une discussion,
+          le bouton « + » permet de vérifier que MiamMiam est activé.</p>
+      </details>
+    <?php endif; ?>
   </section>
 
   <?php if ($moi['role'] === 'admin'): ?>

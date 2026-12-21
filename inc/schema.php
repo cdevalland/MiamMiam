@@ -219,6 +219,38 @@ function etapes_schema(): array
                                                     WHERE y.code = 'source' AND x.nom = 'IG Bas') AS deja)",
             ],
         ],
+
+        4 => [
+            'titre' => 'Connecteur Claude',
+            'sql'   => [
+                // Une ligne par autorisation donnée à Claude par un membre (voir inc/oauth.php).
+                // Seules les empreintes des codes et des jetons sont gardées.
+                "CREATE TABLE IF NOT EXISTS {p}connexions_claude (
+                    id                  INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    utilisateur_id      INT UNSIGNED NOT NULL,
+                    client_id           VARCHAR(250) NOT NULL,
+                    redirection         VARCHAR(250) NOT NULL,
+                    code_hash           CHAR(64) NULL,
+                    code_defi           CHAR(43) NULL,
+                    code_expire_le      DATETIME NULL,
+                    acces_hash          CHAR(64) NULL,
+                    acces_expire_le     DATETIME NULL,
+                    renouv_hash         CHAR(64) NULL,
+                    renouv_expire_le    DATETIME NULL,
+                    renouv_ancien_hash  CHAR(64) NULL,
+                    renouv_change_le    DATETIME NULL,
+                    cree_le             DATETIME NOT NULL,
+                    vu_le               DATETIME NULL,
+                    UNIQUE KEY code_hash (code_hash),
+                    UNIQUE KEY acces_hash (acces_hash),
+                    UNIQUE KEY renouv_hash (renouv_hash),
+                    KEY renouv_ancien_hash (renouv_ancien_hash),
+                    KEY utilisateur (utilisateur_id),
+                    CONSTRAINT {p}connexions_claude_utilisateur FOREIGN KEY (utilisateur_id)
+                        REFERENCES {p}utilisateurs (id) ON DELETE CASCADE
+                ) $moteur",
+            ],
+        ],
     ];
 }
 

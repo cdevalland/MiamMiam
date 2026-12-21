@@ -279,13 +279,14 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
       <?= champ_csrf() ?>
       <input type="hidden" name="action" value="importer">
       <h2><img src="assets/icones/couleur/lien.svg" alt="" width="26" height="26"> Depuis un lien</h2>
-      <p class="petit">Colle l'adresse d'une recette trouvée sur un site : MiamMiam remplit le formulaire, tu n'as plus qu'à relire.</p>
+      <p class="petit">Copie l'adresse d'une recette trouvée sur un site, puis reviens ici : MiamMiam remplit le formulaire, tu n'as plus qu'à relire.</p>
       <?php if ($erreurImport): ?><?= encadre($erreurImport, 'erreur') ?><?php endif; ?>
       <div class="form-import__ligne">
         <label class="champ"><span class="visuellement-cache">Lien de la recette</span>
           <input type="text" inputmode="url" name="lien" value="<?= e($lien) ?>" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.marmiton.org/…"></label>
         <button type="submit" class="gros-bouton">Importer</button>
       </div>
+      <p class="encadre encadre--erreur form-import__alerte" id="import-alerte" role="alert" hidden></p>
     </form>
   <?php endif; ?>
 
