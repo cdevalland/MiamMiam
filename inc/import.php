@@ -22,7 +22,8 @@ const MM_IMPORT_DELAI     = 20; // secondes, redirections comprises
 
 /**
  * Télécharge une page ou une image publique.
- * Renvoie ['corps' => string, 'type' => string, 'url' => adresse finale] ou lève une RuntimeException lisible.
+ * Renvoie ['corps' => string, 'type' => string, 'url' => adresse finale,
+ * 'temps' => secondes par phase (nom, connexion, attente, reception)] ou lève une RuntimeException lisible.
  */
 function telecharger(string $url, int $max, string $accepte = 'text/html,application/xhtml+xml'): array
 {
@@ -30,8 +31,11 @@ function telecharger(string $url, int $max, string $accepte = 'text/html,applica
         throw new RuntimeException('Le serveur ne sait pas lire d\'autres sites (extension curl).');
     }
     $fin = microtime(true) + MM_IMPORT_DELAI;
+    $temps = ['nom' => 0.0, 'connexion' => 0.0, 'attente' => 0.0, 'reception' => 0.0];
     for ($saut = 0; $saut <= 5; $saut++) {
+        $debut = microtime(true);
         [$hote, $port, $ip] = adresse_publique($url);
+        $temps['nom'] += microtime(true) - $debut;
         $corps = '';
         $tropGros = false;
         $c = curl_init($url);
@@ -58,6 +62,11 @@ function telecharger(string $url, int $max, string $accepte = 'text/html,applica
         $suite = (string) curl_getinfo($c, CURLINFO_REDIRECT_URL);
         $type = (string) curl_getinfo($c, CURLINFO_CONTENT_TYPE);
         $err = curl_errno($c);
+        $connecte = max((float) curl_getinfo($c, CURLINFO_CONNECT_TIME), (float) curl_getinfo($c, CURLINFO_APPCONNECT_TIME));
+        $premier = max($connecte, (float) curl_getinfo($c, CURLINFO_STARTTRANSFER_TIME));
+        $temps['connexion'] += $connecte;
+        $temps['attente'] += $premier - $connecte;
+        $temps['reception'] += (float) curl_getinfo($c, CURLINFO_TOTAL_TIME) - $premier;
 
         if ($tropGros) {
             throw new RuntimeException('Cette page est trop lourde.');
@@ -79,7 +88,7 @@ function telecharger(string $url, int $max, string $accepte = 'text/html,applica
         if ($code < 200 || $code >= 300) {
             throw new RuntimeException("Le site a répondu par une erreur ($code).");
         }
-        return ['corps' => $corps, 'type' => $type, 'url' => $url];
+        return ['corps' => $corps, 'type' => $type, 'url' => $url, 'temps' => $temps];
     }
     throw new RuntimeException('Ce lien redirige trop de fois.');
 }
