@@ -8,7 +8,7 @@
 
 declare(strict_types=1);
 
-const MM_VERSION = '0.1.0';
+const MM_VERSION = '0.1.1';
 
 $mm_config = is_file(__DIR__ . '/../config.php') ? require __DIR__ . '/../config.php' : [];
 

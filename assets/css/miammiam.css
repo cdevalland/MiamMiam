@@ -144,13 +144,12 @@ button { font: inherit; color: inherit; }
 }
 
 /* Une couleur par rubrique */
-.tuile--recettes      { --teinte: var(--tomate); --ombre: var(--tomate-ombre); color: #fff; }
-.tuile--recettes .tuile__detail { color: #fff; opacity: .92; }
+.tuile--recettes      { --teinte: #fde2dc; --ombre: #f2b3a6; }
 .tuile--courses       { --teinte: #e3f6ec; --ombre: #b3dfc6; }
 .tuile--cave          { --teinte: #f6e6f4; --ombre: #e0bfdb; }
 .tuile--congelateur   { --teinte: #e3f1fc; --ombre: #b6d6f0; }
 .tuile--garde-manger  { --teinte: #fff3cf; --ombre: #f0d688; }
-.tuile--planification { --teinte: #ffe9dd; --ombre: #f3c6ad; }
+.tuile--planification { --teinte: #ffe6c8; --ombre: #f0c48c; }
 
 /* Effet « bouton qui s'enfonce » */
 .tuile:active, .bouton:active, .bouton-rond:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ombre, var(--tomate-ombre)); }
