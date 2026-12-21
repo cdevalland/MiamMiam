@@ -28,6 +28,8 @@ function bdd(): PDO
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
+    // Même heure que PHP (Europe/Paris), pour que NOW() et date() s'accordent
+    $pdo->exec("SET time_zone = '" . date('P') . "'");
     return $pdo;
 }
 
