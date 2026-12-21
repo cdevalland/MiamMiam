@@ -391,7 +391,12 @@ function recettes_liste(array $moi): array
     foreach ($libs as $x) {
         $parRecette[(int) $x['recette_id']][] = (int) $x['libelle_id'];
     }
+    $ingr = [];
+    foreach (bdd()->query('SELECT recette_id, nom FROM ' . table('ingredients') . ' ORDER BY recette_id, ordre') as $x) {
+        $ingr[(int) $x['recette_id']][] = $x['nom'];
+    }
     foreach ($r as &$x) {
+        $x['ingr'] = $ingr[(int) $x['id']] ?? [];
         $x['id'] = (int) $x['id'];
         $x['utilisateur_id'] = (int) $x['utilisateur_id'];
         $x['note'] = $x['note'] === null ? null : (int) $x['note'];

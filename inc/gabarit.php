@@ -29,6 +29,7 @@ function debut_page(array $o = []): void
 <title><?= e($onglet) ?></title>
 <meta name="description" content="Les recettes de cuisine de la famille, la cave, le congélateur et les courses.">
 <meta name="theme-color" content="#e8452c">
+<meta name="csrf" content="<?= e(jeton_csrf()) ?>">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="assets/icones/favicon.png">
 <link rel="apple-touch-icon" href="assets/icones/apple-touch-icon.png">
