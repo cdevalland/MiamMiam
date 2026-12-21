@@ -137,3 +137,6 @@ function mail_propre(string $mail): string
     $mail = mb_strtolower(trim($mail));
     return filter_var($mail, FILTER_VALIDATE_EMAIL) && mb_strlen($mail) <= 190 ? $mail : '';
 }
+
+// Le cookie anti-falsification doit être posé avant tout affichage.
+jeton_csrf();
