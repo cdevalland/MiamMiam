@@ -18,6 +18,7 @@ return [
         'base'         => 'devalltmiammiam',
         'utilisateur'  => 'devalltmiammiam',
         'mot_de_passe' => 'A_REMPLIR',
+        'port'         => 3306,
         'prefixe'      => 'mm_',
     ],
 
