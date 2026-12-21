@@ -106,7 +106,7 @@ jamais dans Git.
 - [x] Modèle `config.sample.php` fourni dans le dépôt (21/12/2026).
 - [x] Le fichier `.htaccess` interdit la lecture de `config.php`, `config.sample.php` et des
   fichiers `.md` depuis le web, ainsi que du dossier `inc/`.
-- [ ] Créer `config.php` sur le serveur (**en cours**, Chris) :
+- [x] `config.php` créé et envoyé sur le serveur par Chris (21/12/2026) ; `verification.php` entièrement ✅ (connexion MySQL OK). Procédure :
   1. Dans la copie locale (`/home/chris/Documents/Cuisine/MiamMiam`), faire `git pull`,
      puis copier `config.sample.php` en `config.php` (Git l'ignore, il ne partira pas sur GitHub).
   2. Remplir la partie `db` :
@@ -124,6 +124,8 @@ jamais dans Git.
   5. Ne jamais ajouter `config.php` à Git ni coller le mot de passe dans une discussion.
 
 Pour l'instant, seule la page de vérification utilise la base : aucune table n'existe encore.
+
+- [x] Connexion à la base MySQL vérifiée depuis le site (21/12/2026).
 
 L'envoi automatique (section 4) ne touche jamais à ce fichier.
 
@@ -178,7 +180,7 @@ la partie correspondante existera.
    (valeurs dans l'espace client OVH, *FTP - SSH*).
 5. **Configuration** : copier `config.sample.php` en `config.php`, le remplir avec les
    informations de l'étape 2, puis l'envoyer avec FileZilla dans
-   `/home/devallt/cmath/MiamMiam/`. *(pas encore utilisé par le site)*
+   `/home/devallt/cmath/MiamMiam/`. Vérifier avec https://cmath.xyz/MiamMiam/verification.php (tout doit être ✅).
 6. **Déploiement** : lancer le workflow de déploiement (merge sur `main`, ou relance
    manuelle dans l'onglet *Actions* de GitHub) pour envoyer les fichiers du site.
 7. **Tables** : ouvrir la page d'installation du site pour créer les tables `mm_…`.
@@ -205,3 +207,4 @@ la partie correspondante existera.
 | 21/12/2026 | Écran d'accueil, PWA, `config.sample.php`, `.gitignore`, `.htaccess` et workflow de déploiement FTP `deploy.yml`. |
 | 21/12/2026 | Premier envoi en FTPS refusé par OVH (rien d'écrit) ; passage du workflow en FTP simple. |
 | 21/12/2026 | Premier déploiement réussi. Ajout de `inc/bdd.php` (connexion MySQL) et de la page `verification.php`. |
+| 21/12/2026 | `config.php` déposé sur le serveur ; page de vérification entièrement verte (connexion MySQL OK). |
