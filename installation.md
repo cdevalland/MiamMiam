@@ -269,3 +269,4 @@ la partie correspondante existera.
 | 21/12/2026 | Formulaire d'une recette : coller une photo depuis le presse-papier, rogner et tourner une photo (nouvelle ou déjà enregistrée). Rien à faire sur le serveur. |
 | 22/12/2026 | Fiche recette : photos en plein écran, vraie sonnerie des minuteurs (même iPhone en silencieux), écran gardé allumé pendant un minuteur, pendule en mode cuisine ; tuile « Coller une photo » sur tous les téléphones. Rien à faire sur le serveur. |
 | 22/12/2026 | Tuile « Coller une photo » : vraie zone de collage (le clavier reste ouvert, presse-papier du clavier Android) ; mise en page plus solide avec une grande taille de police. Rien à faire sur le serveur. |
+| 22/12/2026 | Tuile « Coller une photo » cachée sur téléphone (Android refuse de coller une image dans une page web) ; elle reste sur ordinateur. Rien à faire sur le serveur. |

@@ -182,13 +182,11 @@
     });
 
     // Coller une photo : bouton (lit le presse-papier) ou Ctrl+V / « Coller » sur la page
-    // Coller une photo. La tuile contient une zone éditable : la toucher ouvre le clavier
-    // (sur Android, son presse-papier propose les images copiées) et l'appui long y affiche
-    // « Coller ». En plus, si le navigateur le permet, on lit directement le presse-papier.
-    const tactile = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-    const PAS_DE_PHOTO = tactile
-      ? 'Aucune photo trouvée dans le presse-papier. Si tu en as copié une, colle-la avec le presse-papier du clavier.'
-      : 'Le presse-papier ne contient pas de photo. Copie d\'abord une image (clic droit sur l\'image, puis « Copier l\'image »), et recommence.';
+    // Coller une photo (ordinateur seulement : sur téléphone, Android refuse de coller une
+    // image dans une page web, la tuile y est donc cachée et « Ajouter des photos » suffit).
+    // La tuile contient une zone éditable pour Ctrl+V ; un clic lit aussi le presse-papier.
+    const tactile = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
+    const PAS_DE_PHOTO = 'Le presse-papier ne contient pas de photo. Copie d\'abord une image (clic droit sur l\'image, puis « Copier l\'image »), et recommence.';
     const collage = document.getElementById('zone-collage');
     const vider = () => { if (collage) collage.replaceChildren(); };
     const fichierDepuisImage = async (img) => {
@@ -198,13 +196,13 @@
         return /^image\//.test(b.type) ? new File([b], 'photo-collee.' + (b.type.split('/')[1] || 'png'), { type: b.type }) : null;
       } catch (e) { return null; }
     };
-    if (boutonColler && collage) {
+    if (boutonColler && collage && !tactile) {
       boutonColler.dataset.possible = '1';
       boutonColler.hidden = false;
       const titre = boutonColler.querySelector('.photo__coller-titre');
       collage.addEventListener('focus', () => {
         boutonColler.classList.add('photo--coller-ici');
-        titre.textContent = tactile ? 'Colle ici (presse-papier du clavier)' : 'Colle ici (Ctrl+V)';
+        titre.textContent = 'Colle ici (Ctrl+V)';
       });
       collage.addEventListener('blur', () => {
         boutonColler.classList.remove('photo--coller-ici');
@@ -235,7 +233,7 @@
           try {
             elements = await navigator.clipboard.read();
           } catch (e) {
-            if (!tactile) alerter(e && e.name === 'DataError' ? PAS_DE_PHOTO : 'Le navigateur n\'a pas laissé lire le presse-papier : fais Ctrl+V.');
+            alerter(e && e.name === 'DataError' ? PAS_DE_PHOTO : 'Le navigateur n\'a pas laissé lire le presse-papier : fais Ctrl+V.');
             return;
           }
           const fichiers = [];
@@ -247,7 +245,7 @@
               fichiers.push(new File([b], 'photo-collee.' + (type.split('/')[1] || 'png'), { type }));
             } catch (e) { /* on passe */ }
           }
-          if (fichiers.length) { ajouter(fichiers, 'collee'); collage.blur(); } else if (!tactile) alerter(PAS_DE_PHOTO);
+          if (fichiers.length) { ajouter(fichiers, 'collee'); collage.blur(); } else alerter(PAS_DE_PHOTO);
         });
       }
     }
@@ -267,7 +265,7 @@
         if (/<img\s/i.test(html)) return;
         ev.preventDefault();
         alerter(PAS_DE_PHOTO);
-      } else if (!dansUnChamp) {
+      } else if (!dansUnChamp && !tactile) {
         alerter(PAS_DE_PHOTO);
       }
     });
