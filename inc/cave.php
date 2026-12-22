@@ -28,6 +28,15 @@ const MM_GOUTS = [
     'acidite'   => ['Acidité', 'Peu acide', 'Acide'],
 ];
 
+// Ce que l'IA du connecteur peut proposer : nom dans la colonne propose_ia => colonnes de la fiche
+const MM_CHAMPS_IA = [
+    'cepages' => ['cepages'],
+    'aromes'  => ['aromes'],
+    'plats'   => ['plats'],
+    'garde'   => ['boire_de', 'boire_a'],
+];
+const MM_SOURCE_IA = 'Proposé par l\'IA.';
+
 const MM_RAISONS = ['bue' => 'Bue', 'offerte' => 'Offerte', 'cassee' => 'Cassée ou bouchonnée'];
 
 // Descriptif affiché tant que le foyer n'a pas écrit le sien
@@ -222,6 +231,47 @@ function vin_jumeau(int $foyerId, array $v): ?int
     return ((int) $st->fetchColumn()) ?: null;
 }
 
+/** Appellation => [région, pays] : celles de la liste, puis celles de la cave (qui l'emportent). */
+function regions_connues(array $vins): array
+{
+    $r = [];
+    foreach (MM_APPELLATIONS as $region => $liste) {
+        foreach ($liste as $a) {
+            $r[$a] = [$region, 'France'];
+        }
+    }
+    foreach ($vins as $v) {
+        if ($v['appellation'] !== '' && $v['region'] !== '') {
+            $r[$v['appellation']] = [$v['region'], $v['pays']];
+        }
+    }
+    return $r;
+}
+
+/** Le nom déjà connu qui ne diffère que par les accents ou les majuscules, sinon le nom tel quel. */
+function nom_connu(string $nom, array $connus): string
+{
+    foreach ($nom === '' ? [] : $connus as $c) {
+        if (sans_accents((string) $c) === sans_accents($nom)) {
+            return (string) $c;
+        }
+    }
+    return $nom;
+}
+
+/** « À garder », « À boire », « À boire vite », « Épuisé », ou '' si on ne sait pas (même règle que etat() dans cave-commun.js). */
+function vin_quand(array $v): string
+{
+    $an = (int) date('Y');
+    return match (true) {
+        $v['stock'] <= 0 => 'Épuisé',
+        $v['boire_de'] !== null && $an < $v['boire_de'] => 'À garder',
+        $v['boire_a'] !== null && $an >= $v['boire_a'] - 1 => 'À boire vite',
+        $v['boire_de'] !== null || $v['boire_a'] !== null => 'À boire',
+        default => '',
+    };
+}
+
 /* ------------------------------------------------------------------ */
 /* Changer la cave                                                     */
 /* ------------------------------------------------------------------ */
@@ -293,6 +343,53 @@ function vin_avis_enregistrer(int $vinId, int $moiId, array $champs): void
     bdd()->prepare('INSERT INTO ' . table('vins_avis') . ' (vin_id, utilisateur_id, ' . implode(', ', $cols) . ') VALUES (?, ?' . str_repeat(', ?', count($cols)) . ')
         ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(fn($c) => "$c = VALUES($c)", $cols)))
         ->execute([$vinId, $moiId, ...array_values($champs)]);
+}
+
+/**
+ * Photos envoyées par le formulaire : suppressions, ajouts, choix de la principale.
+ * $creees reçoit les fichiers créés. Renvoie [fichiers à effacer une fois tout enregistré, avertissements].
+ */
+function vin_photos_enregistrer(int $vinId, array &$creees): array
+{
+    $t = table('vins_photos');
+    $existantes = array_column(vin_photos($vinId), 'fichier', 'id');
+    $avertissements = $effacer = $nouvelles = [];
+    foreach (array_map('intval', (array) ($_POST['photo_suppr'] ?? [])) as $pid) {
+        if (isset($existantes[$pid])) {
+            bdd()->prepare("DELETE FROM $t WHERE id = ?")->execute([$pid]);
+            $effacer[] = $existantes[$pid];
+            unset($existantes[$pid]);
+        }
+    }
+    foreach ((array) ($_FILES['photos']['error'] ?? []) as $k => $err) {
+        $nom = (string) $_FILES['photos']['name'][$k];
+        if ($err === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+        if (count($existantes) + count($nouvelles) >= MM_MAX_PHOTOS_VIN) {
+            $avertissements[] = 'Un vin garde ' . MM_MAX_PHOTOS_VIN . ' photos au plus : les suivantes n\'ont pas été ajoutées.';
+            break;
+        }
+        if ($err !== UPLOAD_ERR_OK) {
+            $avertissements[] = "« $nom » n'a pas pu être envoyée" . (in_array($err, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? ' (trop lourde).' : '.');
+            continue;
+        }
+        try {
+            [$f, $l, $h] = photo_convertir($_FILES['photos']['tmp_name'][$k]);
+        } catch (RuntimeException $ex) {
+            $avertissements[] = "« $nom » : " . $ex->getMessage();
+            continue;
+        }
+        $creees[] = $f;
+        bdd()->prepare("INSERT INTO $t (vin_id, fichier, largeur, hauteur, cree_le) VALUES (?, ?, ?, ?, ?)")->execute([$vinId, $f, $l, $h, maintenant()]);
+        $nouvelles[$k] = (int) bdd()->lastInsertId();
+    }
+    // La principale : celle choisie (« n0 » pour une nouvelle), sinon la première
+    $choix = (string) ($_POST['photo_principale'] ?? '');
+    $pid = preg_match('/^n(\d+)$/', $choix, $m) ? ($nouvelles[(int) $m[1]] ?? null) : (isset($existantes[(int) $choix]) ? (int) $choix : null);
+    $pid ??= array_key_first($existantes) ?? (array_values($nouvelles)[0] ?? null);
+    bdd()->prepare("UPDATE $t SET principale = (id = ?) WHERE vin_id = ?")->execute([(int) $pid, $vinId]);
+    return [$effacer, $avertissements];
 }
 
 /** Supprime une fiche, son historique et ses photos. */

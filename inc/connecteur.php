@@ -1,6 +1,7 @@
 <?php
 /*
  * Ce que Claude peut faire dans MiamMiam : les outils du connecteur (voir mcp.php).
+ * Ceux de la cave sont dans inc/connecteur-cave.php.
  * Chaque outil agit avec les droits du membre qui a autorisé Claude.
  */
 
@@ -10,8 +11,10 @@ declare(strict_types=1);
 function consignes_claude(): string
 {
     return <<<'TXT'
-        MiamMiam est le carnet de recettes d'une famille francophone. Usage principal : la personne photographie
-        une page de livre de cuisine (ou donne un texte, un document) et tu crées la recette avec creer_recette.
+        MiamMiam est le carnet de recettes et la cave à vin d'une famille francophone.
+
+        RECETTES. La personne photographie une page de livre de cuisine (ou donne un texte, un document) et tu crées
+        la recette avec creer_recette.
 
         - Recopie fidèlement les ingrédients, les quantités et les étapes, dans la langue de la recette. N'invente rien :
           si une information manque (temps, portions…), laisse le champ vide.
@@ -26,6 +29,25 @@ function consignes_claude(): string
         - Le connecteur ne peut pas recevoir de photo. Si la recette vient de la photo d'une page (livre ou manuscrit), donne aussi,
           bien en vue, le lien « Ajouter la photo de la page » renvoyé par creer_recette : la personne veut garder cette photo
           dans la recette. La photo du plat s'ajoute, elle, avec le bouton Modifier.
+
+        CAVE. La personne photographie une étiquette, une bouteille ou une facture, et tu ranges les vins dans la cave du foyer.
+        1. Lis l'étiquette ou la facture. N'invente ni le domaine, ni la cuvée, ni l'appellation, ni le millésime :
+           si c'est illisible, demande. Ne garde que les vins d'une facture, pas les autres articles.
+        2. Appelle chercher_vins (par exemple avec le nom du domaine) : si le même vin, dans le même millésime,
+           est déjà dans la cave, donne son numéro dans « id » au lieu de créer une autre fiche.
+        3. Avant d'enregistrer, montre un court résumé (vins, millésimes, nombre de bouteilles, prix d'une bouteille,
+           vendeur, date), demande ce qui manque, et ATTENDS l'accord de la personne. Sur une facture, calcule le prix
+           d'une bouteille toutes taxes comprises, remises déduites.
+        4. Appelle ajouter_vins une seule fois, avec tous les vins. Complète d'après tes connaissances les cépages, le goût,
+           les arômes, les plats, les années où le boire et le texte sur l'appellation : la fiche les signale comme proposés
+           par l'IA. Si tu ne sais pas, laisse vide.
+        5. Prix estimé : seulement si tu as trouvé une page web qui le donne pour ce vin et ce millésime ; donne son adresse.
+           Jamais de prix de mémoire.
+        6. Donne ensuite les liens des fiches et, bien en vue, les liens « Ajouter la photo » : le connecteur ne peut pas
+           recevoir de photo.
+        - « J'ai bu le… » : trouve le vin avec chercher_vins, puis sortir_bouteilles. Si plusieurs vins conviennent, demande lequel.
+        - « Que boire avec… ? » : appelle chercher_vins sans recherche pour voir toute la cave, puis conseille un ou deux vins
+          en stock, plutôt ceux « à boire vite ». Ne propose que des vins de la cave, sauf si on te demande autre chose.
         TXT;
 }
 
@@ -84,6 +106,7 @@ function outils_claude(): array
             'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
             'annotations' => $lecture,
         ],
+        ...outils_cave(),
     ];
 }
 
@@ -94,6 +117,9 @@ function outil_executer(string $nom, array $args, array $moi): string
         'creer_recette'     => outil_creer_recette($args, $moi),
         'chercher_recettes' => outil_chercher_recettes($args, $moi),
         'lister_libelles'   => outil_lister_libelles(),
+        'chercher_vins'     => outil_chercher_vins($args, $moi),
+        'ajouter_vins'      => outil_ajouter_vins($args, $moi),
+        'sortir_bouteilles' => outil_sortir_bouteilles($args, $moi),
     };
 }
 

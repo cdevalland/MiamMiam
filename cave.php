@@ -7,6 +7,7 @@
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/recettes.php';
 require __DIR__ . '/inc/courses.php';
+require __DIR__ . '/inc/oauth.php';
 
 $moi = exiger_connexion();
 if (!schema_a_jour()) {
@@ -102,14 +103,21 @@ debut_page(['titre' => 'Cave', 'retour' => './', 'classe' => 'page-cave']);
       <button type="button" class="fermer" data-fermer aria-label="Fermer">×</button>
     </div>
     <div class="fenetre__corps fenetre__corps--options">
+      <details class="choix-ajout">
+        <summary><strong><img src="assets/icones/couleur/appareil-photo.svg" alt="" width="30" height="30"> Avec une photo</strong>
+          <span>Photographie l'étiquette ou la facture dans Claude ou Mistral : la fiche se remplit toute seule.</span></summary>
+        <ol>
+          <?php if (!services_relies($moi['id'])): ?><li>La première fois, <a class="lien" href="reglages.php#ia">relie Claude ou Mistral à MiamMiam</a>.</li><?php endif; ?>
+          <li>Ouvre Claude ou Mistral, et envoie la photo de l'étiquette ou de la facture.</li>
+          <li>Écris par exemple : « Ajoute 6 bouteilles à ma cave MiamMiam, 12 € chez le caviste ».</li>
+          <li>Relis le résumé et donne ton accord.</li>
+          <li>Touche le lien « Ajouter la photo » pour la garder dans la fiche.</li>
+        </ol>
+      </details>
       <a class="choix-ajout" href="vin-modifier.php">
         <strong><img src="assets/icones/couleur/crayon.svg" alt="" width="30" height="30"> À la main</strong>
         <span>La couleur et le domaine (ou la cuvée) suffisent. Le reste peut attendre.</span>
       </a>
-      <button type="button" class="choix-ajout choix-ajout--bientot" data-bientot="Bientôt : l'ajout par Claude ou Mistral, à partir d'une photo.">
-        <strong><img src="assets/icones/couleur/appareil-photo.svg" alt="" width="30" height="30"> Avec une photo <span class="etiquette">Bientôt</span></strong>
-        <span>Photographie l'étiquette ou la facture dans Claude ou Mistral : la fiche se remplira toute seule.</span>
-      </button>
     </div>
   </div>
 </div>

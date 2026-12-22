@@ -46,21 +46,9 @@ $saisie = [
     'nombre' => '1', 'prix' => '', 'vendeur' => '', 'jour' => date('Y-m-d'),
 ];
 // Suggestions : appellations et régions connues, plus celles de la cave
-$regionDe = [];
-foreach (MM_APPELLATIONS as $region => $liste) {
-    foreach ($liste as $a) {
-        $regionDe[$a] = [$region, 'France'];
-    }
-}
-$dejaVus = ['domaine' => [], 'region' => array_keys(MM_APPELLATIONS), 'cepages' => []];
-foreach (cave_vins($monFoyer, $moi['id']) as $x) {
-    if ($x['appellation'] !== '' && $x['region'] !== '') {
-        $regionDe[$x['appellation']] = [$x['region'], $x['pays']];
-    }
-    foreach (['domaine', 'region', 'cepages'] as $k) {
-        $dejaVus[$k][] = $x[$k];
-    }
-}
+$vins = cave_vins($monFoyer, $moi['id']);
+$regionDe = regions_connues($vins);
+$dejaVus = ['domaine' => array_column($vins, 'domaine'), 'region' => [...array_keys(MM_APPELLATIONS), ...array_column($vins, 'region')], 'cepages' => array_column($vins, 'cepages')];
 $erreurs = [];
 $jumeau = null;
 
@@ -149,6 +137,11 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
                     $cols['gout_source'] = array_filter(array_intersect_key($modele, MM_GOUTS), fn($x) => $x !== null)
                         ? 'Repris du millésime ' . ($modele['millesime'] ?: 'précédent') . '.' : '';
                 }
+                if ($modele) {
+                    // Ce qu'on a corrigé, ou qui n'a pas été recopié, n'est plus « proposé par l'IA »
+                    $cols['propose_ia'] = implode(',', array_filter(virgules_liste(str_replace(',', ', ', $modele['propose_ia'])),
+                        fn($c) => !array_filter(MM_CHAMPS_IA[$c] ?? [''], fn($k) => ($v[$k] ?? null) !== ($modele[$k] ?? null))));
+                }
                 if ($id) {
                     bdd()->prepare('UPDATE ' . table('vins') . ' SET ' . implode(', ', array_map(fn($c) => "$c = ?", array_keys($cols))) . ' WHERE id = ? AND foyer_id = ?')
                         ->execute([...array_values($cols), $id, $monFoyer]);
@@ -171,64 +164,6 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
             $erreurs[] = $ex instanceof RuntimeException && !$ex instanceof PDOException ? $ex->getMessage() : 'L\'enregistrement a échoué : ' . $ex->getMessage();
         }
     }
-}
-
-/** Le nom déjà connu qui ne diffère que par les accents ou les majuscules, sinon le nom tel quel. */
-function nom_connu(string $nom, array $connus): string
-{
-    foreach ($nom === '' ? [] : $connus as $c) {
-        if (sans_accents((string) $c) === sans_accents($nom)) {
-            return (string) $c;
-        }
-    }
-    return $nom;
-}
-
-/**
- * Photos envoyées par le formulaire : suppressions, ajouts, choix de la principale.
- * $creees reçoit les fichiers créés. Renvoie [fichiers à effacer une fois tout enregistré, avertissements].
- */
-function vin_photos_enregistrer(int $vinId, array &$creees): array
-{
-    $t = table('vins_photos');
-    $existantes = array_column(vin_photos($vinId), 'fichier', 'id');
-    $avertissements = $effacer = $nouvelles = [];
-    foreach (array_map('intval', (array) ($_POST['photo_suppr'] ?? [])) as $pid) {
-        if (isset($existantes[$pid])) {
-            bdd()->prepare("DELETE FROM $t WHERE id = ?")->execute([$pid]);
-            $effacer[] = $existantes[$pid];
-            unset($existantes[$pid]);
-        }
-    }
-    foreach ((array) ($_FILES['photos']['error'] ?? []) as $k => $err) {
-        $nom = (string) $_FILES['photos']['name'][$k];
-        if ($err === UPLOAD_ERR_NO_FILE) {
-            continue;
-        }
-        if (count($existantes) + count($nouvelles) >= MM_MAX_PHOTOS_VIN) {
-            $avertissements[] = 'Un vin garde ' . MM_MAX_PHOTOS_VIN . ' photos au plus : les suivantes n\'ont pas été ajoutées.';
-            break;
-        }
-        if ($err !== UPLOAD_ERR_OK) {
-            $avertissements[] = "« $nom » n'a pas pu être envoyée" . (in_array($err, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? ' (trop lourde).' : '.');
-            continue;
-        }
-        try {
-            [$f, $l, $h] = photo_convertir($_FILES['photos']['tmp_name'][$k]);
-        } catch (RuntimeException $ex) {
-            $avertissements[] = "« $nom » : " . $ex->getMessage();
-            continue;
-        }
-        $creees[] = $f;
-        bdd()->prepare("INSERT INTO $t (vin_id, fichier, largeur, hauteur, cree_le) VALUES (?, ?, ?, ?, ?)")->execute([$vinId, $f, $l, $h, maintenant()]);
-        $nouvelles[$k] = (int) bdd()->lastInsertId();
-    }
-    // La principale : celle choisie (« n0 » pour une nouvelle), sinon la première
-    $choix = (string) ($_POST['photo_principale'] ?? '');
-    $pid = preg_match('/^n(\d+)$/', $choix, $m) ? ($nouvelles[(int) $m[1]] ?? null) : (isset($existantes[(int) $choix]) ? (int) $choix : null);
-    $pid ??= array_key_first($existantes) ?? (array_values($nouvelles)[0] ?? null);
-    bdd()->prepare("UPDATE $t SET principale = (id = ?) WHERE vin_id = ?")->execute([(int) $pid, $vinId]);
-    return [$effacer, $avertissements];
 }
 
 // Liste proposée pendant la saisie, dans l'ordre alphabétique
@@ -317,7 +252,7 @@ debut_page(['titre' => $id ? 'Modifier' : $titrePage, 'onglet' => $titrePage, 'r
       </section>
     <?php endif; ?>
 
-    <section class="carte-blanche carte-blanche--gauche">
+    <section class="carte-blanche carte-blanche--gauche" id="details">
       <h2>Plus de détails <small class="petit">(facultatif)</small></h2>
       <label class="champ"><span>Cépages <small>(séparés par des virgules)</small></span>
         <input type="text" name="cepages" value="<?= e($v['cepages']) ?>" maxlength="250" list="liste-cepages" autocomplete="off" placeholder="grenache, cinsault, syrah"></label>

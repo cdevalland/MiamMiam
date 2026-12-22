@@ -481,6 +481,14 @@ function etapes_schema(): array
                 ) $moteur",
             ],
         ],
+
+        11 => [
+            'titre' => 'Cave : ce que l\'IA a proposé',
+            'sql'   => [
+                // Champs d'un vin proposés par l'IA et pas encore corrigés, séparés par des virgules (voir MM_CHAMPS_IA)
+                "ALTER TABLE {p}vins ADD COLUMN propose_ia VARCHAR(120) NOT NULL DEFAULT ''",
+            ],
+        ],
     ];
 }
 
