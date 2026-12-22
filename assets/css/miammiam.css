@@ -169,7 +169,7 @@ button { font: inherit; color: inherit; }
   .marque > img { width: 44px; height: 44px; }
   .entete__actions { gap: 8px; }
   .bouton__texte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .bouton { padding: 0; width: 46px; border-radius: 50%; }
+  .entete .bouton { padding: 0; width: 46px; border-radius: 50%; }
   .accueil { padding-top: 22px; }
   .tuiles { gap: 14px; }
   .tuile { min-height: 168px; padding: 16px 8px 14px; }
@@ -266,6 +266,8 @@ code { background: var(--carte); padding: 1px 6px; border-radius: 6px; font-size
 
 .bouton--carte { box-shadow: 0 4px 0 var(--trait); border: 2px solid var(--trait); }
 .liens-admin { display: flex; flex-wrap: wrap; gap: 12px; }
+.liens-admin .bouton { flex: 1 0 auto; justify-content: center; min-height: 48px; }
+@media (min-width: 760px) { .liens-admin .bouton { flex: none; } }
 .liste-droits { text-align: left; max-width: 380px; margin: 0 auto 14px; padding-left: 22px; display: grid; gap: 6px; }
 .mode-emploi { margin-top: 14px; }
 .mode-emploi summary { min-height: 40px; font-weight: 600; cursor: pointer; }
