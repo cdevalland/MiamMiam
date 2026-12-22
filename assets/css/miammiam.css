@@ -605,7 +605,7 @@ button.ingredient { display: flex; gap: 10px; align-items: flex-start; width: 10
 .case { width: 24px; height: 24px; flex: none; border-radius: 8px; border: 2px solid #d9c6bb; background: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #fff; margin-top: 1px; }
 .ingredient.fait, .etape.fait .etape__txt { color: #7d6a5f; text-decoration: line-through; }
 .ingredient.fait .case { background: #3aa66a; border-color: #3aa66a; }
-.bouton-courses { margin-top: 16px; width: 100%; min-height: 48px; border-radius: 999px; border: 2px dashed #d9c6bb; background: #fff; color: var(--doux); font: inherit; font-weight: 600; cursor: not-allowed; }
+.bouton-courses { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; width: 100%; min-height: 52px; border-radius: 999px; border: 2px solid #3aa66a; background: #e3f6ec; color: var(--encre); font: inherit; font-weight: 600; box-shadow: 0 3px 0 #b3dfc6; cursor: pointer; }
 .etape { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--trait); }
 .etape__num { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 0; background: var(--tomate); color: #fff; font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; }
 .etape.fait .etape__num { background: #3aa66a; }
@@ -726,3 +726,105 @@ button.ingredient { display: flex; gap: 10px; align-items: flex-start; width: 10
 .page-choix--clair { background: #f6ece6; color: var(--encre); box-shadow: 0 5px 0 var(--trait); }
 .page-choix[hidden] { display: none; }
 .couper-ia { margin-bottom: 16px; }
+
+/* ---------- Page Courses ---------- */
+
+.message { z-index: 40; width: max-content; max-width: min(520px, calc(100vw - 32px)); }
+.message button, .message a { margin-left: 14px; min-height: 40px; padding: 8px 4px; border: 0; background: none; color: var(--jaune); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.message.visible button, .message.visible a { pointer-events: auto; }
+.mini--rouge { background: var(--tomate); color: #fff; }
+
+.courses { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; }
+.bulle--liste { gap: 8px; min-height: 46px; }
+.bulle--liste img { width: 26px; height: 26px; flex: none; }
+.bulle--verte { background: #e3f6ec; border-color: #3aa66a; color: var(--encre); font-weight: 600; box-shadow: 0 3px 0 #b3dfc6; }
+.courses__saisie { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.courses__champ { flex: 1 1 300px; margin: 0; padding: 0 5px 0 18px; }
+.courses__champ .mini { min-height: 44px; }
+.courses__menu { font-size: 22px; letter-spacing: 2px; }
+.courses__etat { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.courses__etat h1 { font-size: 20px; margin: 0; }
+.courses__attente { font-size: 15px; font-weight: 600; background: #fff1c9; padding: 4px 12px; border-radius: 16px; }
+.courses__attente[hidden] { display: none; }
+.courses__vide { background: #e3f6ec; }
+.courses__vide .petit { margin: 0; color: #4c5f54; }
+
+.rayons { columns: 2; column-gap: 20px; }
+@media (max-width: 760px) { .rayons { columns: 1; } }
+.rayon { break-inside: avoid; padding-bottom: 20px; }
+.rayon__carte { background: var(--carte); border-radius: 24px; padding: 14px 16px 8px; box-shadow: 0 5px 0 var(--trait); }
+.rayon__carte h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; margin: 0 0 8px; }
+.course { display: flex; align-items: center; border-top: 1px dashed #ecd5c8; }
+.course__prendre { flex: 1; display: flex; gap: 12px; align-items: center; text-align: left; border: 0; background: none; padding: 9px 4px; min-height: 54px; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.course .case { width: 28px; height: 28px; border-radius: 9px; margin: 0; border-color: #cdb5a8; }
+.course .case--on { background: #2f8f59; border-color: #2f8f59; }
+.course__nom { flex: 1; display: flex; flex-direction: column; line-height: 1.3; overflow-wrap: anywhere; }
+.course__nom strong { font-weight: 600; font-size: 18px; }
+.course__nom small { font-size: 14px; color: var(--doux); }
+.course__qte { font-weight: 600; text-align: right; max-width: 42%; }
+.course__plus { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: none; font: inherit; font-size: 20px; font-weight: 700; color: var(--doux); cursor: pointer; }
+.course--pris .course__nom strong { font-weight: 400; text-decoration: line-through; }
+.course--pris { color: #675a52; }
+.course--non .course__nom strong, .course--non .course__qte { color: var(--doux); }
+.courses__recettes h2 { font-size: 20px; margin: 4px 0 10px; }
+.courses__recette { display: inline-flex; align-items: center; gap: 10px; border-radius: 18px; background: #f3e3f3; padding: 6px 6px 6px 10px; font-weight: 600; overflow-wrap: anywhere; }
+.courses__recette img { flex: none; }
+.courses__recette button { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
+.courses__caddie { background: #f3f0ee; box-shadow: none; margin-top: 20px; padding-bottom: 12px; }
+.courses__caddie-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 8px; }
+.courses__caddie-tete h2 { margin: 0 auto 0 0; }
+.courses__caddie .mini { background: #fff; min-height: 44px; }
+
+/* Fenêtres des courses : au bas de l'écran sur téléphone */
+@media (max-width: 640px) {
+  .voile--bas { align-items: flex-end; }
+  .voile--bas .fenetre { height: auto; max-height: 92vh; max-height: 92dvh; border-radius: 28px 28px 0 0; padding-top: 0; }
+}
+.courses-fen { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+.courses-fen > * { flex: none; }
+.courses-fen .petit { margin: 0 0 8px; }
+.fenetre__tete h2 { overflow-wrap: anywhere; line-height: 1.15; }
+.courses-fen__titre { display: block; margin-bottom: 8px; }
+.courses-fen__pour { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.courses-fen__pour .portions button { width: 44px; height: 44px; }
+.courses-fen__pied { border-top: 2px solid #f6ece6; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.courses-fen__pied[hidden] { display: none; }
+.pilule:disabled { background: #8a776c; border-color: #8a776c; box-shadow: none; cursor: default; }
+.courses-fen__form .pilule { justify-content: center; }
+.courses-fen__form { display: flex; flex-direction: column; gap: 16px; margin: 0; }
+.courses-fen__champ { flex-direction: row; gap: 10px; }
+.course--quantite, .course--ordre { gap: 8px; padding: 6px 0; }
+.course--quantite > span { flex: 1; overflow-wrap: anywhere; }
+.course--quantite > strong { min-width: 74px; text-align: center; }
+.course--ordre > strong { flex: 1; font-weight: 600; }
+.pas { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--trait); background: #fff; font: inherit; font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer; }
+.pas:disabled { opacity: .35; cursor: default; }
+.bulle--retirer { padding-right: 4px; }
+.bulle--retirer button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.courses-menu { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; border: 0; border-radius: 18px; background: var(--carte); padding: 6px 14px; text-align: left; font: inherit; font-weight: 600; color: inherit; text-decoration: none; cursor: pointer; }
+.courses-menu + .courses-menu { margin-top: -6px; }
+.courses-menu--danger { background: #fde3dc; color: var(--tomate-ombre); }
+.courses__choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.courses__choix button { border: 0; border-radius: 20px; padding: 14px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; font: inherit; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; cursor: pointer; }
+.courses__choix img { width: 72px; height: 72px; border-radius: 16px; }
+.courses__choix img.photo-pleine { width: 100%; height: 90px; object-fit: cover; }
+
+/* Mon foyer (réglages) */
+.foyer h2 { display: flex; align-items: center; gap: 12px; }
+.foyer h3 { font-size: 17px; margin: 16px 0 10px; }
+.foyer summary { list-style: none; cursor: pointer; }
+.foyer summary::-webkit-details-marker { display: none; }
+.foyer details[open] { width: 100%; }
+.foyer details[open] > summary.bulle { border-color: var(--tomate); color: var(--encre); }
+.foyer form { margin: 12px 0 0; }
+.foyer form p { margin: 0 0 12px; }
+.foyer__pris { border-style: dashed; opacity: .75; cursor: default; }
+.foyer__quitter { margin-top: 18px; }
+.foyer__quitter > summary { min-height: 44px; }
+
+@media print {
+  .courses > .bulles, .courses__saisie, .courses__recettes, .courses__caddie, .course__plus, .course__nom small, .courses .petit, .courses__attente { display: none !important; }
+  .rayon__carte { box-shadow: none; background: #fff; border: 1px solid #ddd; }
+  .course .case { display: inline-flex; width: 18px; height: 18px; }
+  .course__prendre { min-height: 0; padding: 4px; }
+}

@@ -3,10 +3,10 @@ require __DIR__ . '/inc/init.php';
 
 $utilisateur = utilisateur_connecte();
 
-// Les gros boutons de l'accueil. Seul « Recettes » aura bientôt sa page.
+// Les gros boutons de l'accueil. « bientôt » : la page n'existe pas encore.
 $tuiles = [
     ['id' => 'recettes',      'titre' => 'Recettes',                 'icone' => 'recettes',      'detail' => 'Toutes les recettes de la famille', 'bientot' => false],
-    ['id' => 'courses',       'titre' => 'Courses',                  'icone' => 'courses',       'detail' => 'La liste de courses',               'bientot' => true],
+    ['id' => 'courses',       'titre' => 'Courses',                  'icone' => 'courses',       'detail' => 'Les listes de la maison',           'bientot' => false],
     ['id' => 'cave',          'titre' => 'Cave',                     'icone' => 'cave',          'detail' => 'Les bouteilles de vin',             'bientot' => true],
     ['id' => 'congelateur',   'titre' => 'Congélateur',              'icone' => 'congelateur',   'detail' => 'Ce qu\'il y a au frais',            'bientot' => true],
     ['id' => 'garde-manger',  'titre' => 'Garde-manger',             'icone' => 'garde-manger',  'detail' => 'Les réserves du placard',           'bientot' => true],

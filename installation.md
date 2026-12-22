@@ -201,6 +201,9 @@ départ avec Type de plat, Source, Régime, Saison, Occasion), `mm_recettes`,
 `mm_recettes_libelles`, `mm_ingredients` (lignes d'ingrédients analysées), `mm_photos`,
 `mm_notes` (une note par membre), `mm_cuisinees` (« je l'ai faite »), `mm_liens` (recettes liées).
 
+Tables créées par l'étape 7 : `mm_foyers`, `mm_foyers_membres`, `mm_courses_listes`, `mm_courses_lignes`,
+`mm_courses_rayons` (rayon choisi à la main pour un article).
+
 Tables créées par l'étape 1 : `mm_parametres`, `mm_utilisateurs`, `mm_jetons` (liens et codes,
 seule leur empreinte est gardée), `mm_appareils` (connexions d'environ 1 an),
 `mm_demandes` (pour limiter les envois de mails).
@@ -275,3 +278,4 @@ la partie correspondante existera.
 | 22/12/2026 | Étape 6 de la base : groupe « Cuisson » placé juste après « Source » (avant « Régime »). **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 22/12/2026 | Photo de la page (livre ou manuscrit) gardée dans la recette : page `photo-page.php`, dont Claude donne le lien après avoir créé la recette. Rien à faire sur le serveur. |
 | 22/12/2026 | Le connecteur accepte aussi Mistral (Réglages > Connecteur IA). Rien à faire sur le serveur. |
+| 22/12/2026 | Étape 7 de la base : listes de courses et foyers (tables `mm_foyers`, `mm_foyers_membres`, `mm_courses_listes`, `mm_courses_lignes`, `mm_courses_rayons`), page `courses.php`, bloc « Mon foyer » dans Réglages. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |

@@ -7,9 +7,13 @@
  *   action=note     : ma note d'une recette (1 à 5, 0 pour l'effacer)
  *   action=faite    : « je l'ai faite aujourd'hui » (une fois par jour au plus)
  *   action=privee   : rendre une de mes recettes privée, ou la partager à nouveau
+ *   action=courses  : applique des changements aux listes du foyer et renvoie leur état
+ *   action=courses-recettes : les recettes que je peux ajouter aux courses
+ *   action=courses-recette  : les ingrédients d'une recette, pour les ajouter aux courses
  */
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/recettes.php';
+require __DIR__ . '/inc/courses.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -81,6 +85,33 @@ switch ($action) {
         $p = !empty($corps['privee']) ? 1 : 0;
         bdd()->prepare('UPDATE ' . table('recettes') . ' SET privee = ? WHERE id = ?')->execute([$p, $r['id']]);
         repondre(['ok' => true, 'privee' => (bool) $p]);
+
+    case 'courses':
+    case 'courses-recettes':
+    case 'courses-recette':
+        if (!schema_a_jour()) {
+            repondre(['erreur' => 'La base de MiamMiam attend une mise à jour (page Installation).'], 503);
+        }
+        if ($action === 'courses-recettes') {
+            repondre(['recettes' => courses_recettes($moi)]);
+        }
+        if ($action === 'courses-recette') {
+            $r = recette_charger((int) ($corps['id'] ?? 0), $moi);
+            if (!$r) {
+                repondre(['erreur' => 'Recette introuvable.'], 404);
+            }
+            repondre(['recette' => courses_recette($r)] + courses_etat($moi));
+        }
+        $changements = is_array($corps['changements'] ?? null) ? $corps['changements'] : [];
+        if (count($changements) > 1000) {
+            repondre(['erreur' => 'Trop de changements à la fois.'], 400);
+        }
+        if ($changements) {
+            courses_appliquer($changements, $moi);
+        }
+        $etat = courses_etat($moi);
+        // Rien de neuf depuis la dernière fois : réponse courte
+        repondre(($corps['version'] ?? '') === $etat['version'] ? ['version' => $etat['version'], 'quand' => $etat['quand']] : $etat);
 
     default:
         repondre(['erreur' => 'Action inconnue.'], 400);

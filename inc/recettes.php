@@ -184,6 +184,11 @@ function unites(): array
         'zeste'    => ['zestes', 'zeste'],
         'trait'    => ['traits', 'trait'],
         'goutte'   => ['gouttes', 'goutte'],
+        'bouteille' => ['bouteilles', 'bouteille'],
+        'brique'    => ['briques', 'brique'],
+        'barquette' => ['barquettes', 'barquette'],
+        'pack'      => ['packs', 'pack'],
+        'canette'   => ['canettes', 'canette'],
     ];
     $u = [];
     foreach ($liste as $range => $formes) {

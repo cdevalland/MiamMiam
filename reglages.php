@@ -1,10 +1,11 @@
 <?php
 /*
- * Réglages personnels : prénom, partage de ses recettes, appareils connectés, connecteur IA.
+ * Réglages personnels : prénom, partage de ses recettes, foyer, appareils connectés, connecteur IA.
  * Les administrateurs y trouvent aussi les liens vers Membres et Installation.
  */
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/oauth.php';
+require __DIR__ . '/inc/courses.php';
 
 $moi = exiger_connexion();
 $tU = table('utilisateurs');
@@ -28,6 +29,14 @@ if (est_post()) {
         fermer_tous_appareils($moi['id']);
         poser_cookie('miammiam_appareil', '', -1);
         aller('./');
+    } elseif ($action === 'foyer-ajouter' && schema_a_jour()) {
+        if (foyer_ajouter($moi, (int) ($_POST['id'] ?? 0))) {
+            aller('reglages.php?foyer=ajoute#foyer');
+        }
+        $erreur = 'Cette personne vient de rejoindre un autre foyer.';
+    } elseif ($action === 'foyer-quitter' && schema_a_jour()) {
+        foyer_quitter($moi);
+        aller('reglages.php?foyer=quitte#foyer');
     } elseif ($action === 'couper-ia' && schema_a_jour()) {
         $code = (string) ($_POST['service'] ?? '');
         if (isset(services_ia()[$code])) {
@@ -46,6 +55,14 @@ $st = bdd()->prepare('SELECT COUNT(*) FROM ' . table('appareils') . ' WHERE util
 $st->execute([$moi['id']]);
 $nbAppareils = (int) $st->fetchColumn();
 $relies = schema_a_jour() ? services_relies($moi['id']) : null; // null : base pas encore à jour
+
+$foyer = $horsFoyer = null; // null : base pas encore à jour
+if (schema_a_jour()) {
+    $monFoyer = foyer_de($moi['id']);
+    $foyer = foyer_membres($monFoyer);
+    $horsFoyer = foyer_autres($monFoyer);
+}
+$okFoyer = ['ajoute' => 'Ton foyer est à jour.', 'quitte' => 'Tu as quitté le foyer.'][(string) ($_GET['foyer'] ?? '')] ?? '';
 
 debut_page(['titre' => 'Réglages', 'retour' => './']);
 ?>
@@ -72,6 +89,56 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
       <button type="submit" class="gros-bouton">Enregistrer</button>
     </form>
   </section>
+
+  <?php if ($foyer !== null): $seul = count($foyer) < 2; ?>
+  <section class="carte-blanche carte-blanche--gauche foyer" id="foyer">
+    <h2><img src="assets/icones/couleur/foyer.svg" alt="" width="44" height="44"> Mon foyer</h2>
+    <?php if ($okFoyer): ?><?= encadre($okFoyer) ?><?php endif; ?>
+    <p>Les membres du foyer lisent et modifient les mêmes <a class="lien" href="courses.php">listes de courses</a>.</p>
+    <?php if (!$seul): ?>
+      <h3>Dans mon foyer</h3>
+      <div class="bulles">
+        <?php foreach ($foyer as $m): ?>
+          <span class="bulle bulle--liste bulle--verte"><img src="assets/icones/couleur/personne.svg" alt="" width="24" height="24"><?= e($m['prenom']) ?><?= $m['id'] === $moi['id'] ? ' (moi)' : '' ?></span>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+    <?php if ($horsFoyer): ?>
+      <h3>Ajouter quelqu'un</h3>
+      <div class="bulles">
+        <?php foreach ($horsFoyer as $m): ?>
+          <?php if ($m['pris']): ?>
+            <span class="bulle bulle--liste foyer__pris"><img src="assets/icones/couleur/personne.svg" alt="" width="24" height="24"><?= e($m['prenom']) ?> · a déjà un foyer</span>
+          <?php else: ?>
+            <details name="foyer" class="foyer__ajout">
+              <summary class="bulle bulle--liste"><img src="assets/icones/couleur/personne.svg" alt="" width="24" height="24"><?= e($m['prenom']) ?></summary>
+              <form method="post" action="reglages.php#foyer" class="encadre encadre--test">
+                <?= champ_csrf() ?>
+                <input type="hidden" name="action" value="foyer-ajouter">
+                <input type="hidden" name="id" value="<?= $m['id'] ?>">
+                <p><?= e($m['prenom']) ?> pourra lire et modifier toutes les listes du foyer. Les articles de ses propres listes rejoindront celles du foyer.</p>
+                <button type="submit" class="pilule pilule--rouge">Ajouter <?= e($m['prenom']) ?></button>
+              </form>
+            </details>
+          <?php endif; ?>
+        <?php endforeach; ?>
+      </div>
+    <?php elseif ($seul): ?>
+      <p class="petit">Personne d'autre à ajouter pour l'instant.</p>
+    <?php endif; ?>
+    <?php if (!$seul): ?>
+      <details class="foyer__quitter">
+        <summary class="mini mini--danger">Quitter ce foyer</summary>
+        <form method="post" action="reglages.php#foyer" class="encadre encadre--test">
+          <?= champ_csrf() ?>
+          <input type="hidden" name="action" value="foyer-quitter">
+          <p>Les listes restent au foyer. Tu repartiras avec une liste vide.</p>
+          <button type="submit" class="pilule pilule--rouge">Quitter le foyer</button>
+        </form>
+      </details>
+    <?php endif; ?>
+  </section>
+  <?php endif; ?>
 
   <section class="carte-blanche carte-blanche--gauche">
     <h2>Mes appareils</h2>
