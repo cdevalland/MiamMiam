@@ -14,11 +14,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/planning.php';
 
-const MM_RAYONS = ['legumes', 'viande', 'poisson', 'cremerie', 'pain', 'sale', 'sucre', 'boisson', 'surgele', 'maison', 'autre'];
+const MM_RAYONS = ['legumes', 'viande', 'poisson', 'cremerie', 'pain', 'conserve', 'sale', 'sucre', 'boisson', 'surgele', 'maison', 'autre'];
 const MM_ICONES_LISTE = ['panier', 'tente', 'sapin', 'gateau'];
 const MM_TOUJOURS_MAISON = ['Sel', 'Poivre', 'Huile'];
 const MM_MAX_LISTES = 30;
 const MM_MAX_LIGNES = 1000;
+const MM_MAX_HABITUES = 400;   // produits déjà achetés affichés
 
 /* ------------------------------------------------------------------ */
 /* Foyers                                                              */
@@ -133,6 +134,10 @@ function foyer_ajouter(array $moi, int $autreId): bool
         $depart = $principale->fetchColumn();
         bdd()->prepare('UPDATE ' . table('courses_lignes') . ' SET liste_uid = ? WHERE liste_uid = ?')->execute([$arrivee, $depart]);
         bdd()->prepare("UPDATE $tL SET foyer_id = ? WHERE foyer_id = ? AND principale = 0")->execute([$monFoyer, $sien]);
+        // Ses produits déjà achetés s'ajoutent aux nôtres
+        $tH = table('courses_habitues');
+        bdd()->prepare("INSERT INTO $tH (foyer_id, nom, quantite, unite, fois, vu_le) SELECT ?, s.nom, s.quantite, s.unite, s.fois, s.vu_le FROM $tH s WHERE s.foyer_id = ?
+            ON DUPLICATE KEY UPDATE fois = $tH.fois + VALUES(fois)")->execute([$monFoyer, $sien]);
         planning_demenager($sien, $monFoyer);
         bdd()->prepare('UPDATE ' . table('foyers_membres') . ' SET foyer_id = ?, depuis_le = ? WHERE utilisateur_id = ?')
             ->execute([$monFoyer, maintenant(), $autreId]);
@@ -187,6 +192,11 @@ function courses_etat(array $moi): array
     $st->execute([$f]);
     $memoire = $st->fetchAll(PDO::FETCH_KEY_PAIR);
 
+    // Produits déjà achetés, les plus fréquents d'abord
+    $st = bdd()->prepare('SELECT nom, quantite, unite, fois FROM ' . table('courses_habitues') . ' WHERE foyer_id = ? ORDER BY fois DESC, vu_le DESC, nom LIMIT ' . MM_MAX_HABITUES);
+    $st->execute([$f]);
+    $habitues = array_map(fn($h) => ['n' => $h['nom'], 'q' => $h['quantite'] === null ? null : (float) $h['quantite'], 'u' => (string) $h['unite'], 'f' => (int) $h['fois']], $st->fetchAll());
+
     $etat = [
         'foyer'   => array_map(fn($m) => ['prenom' => $m['prenom'], 'moi' => $m['id'] === $moi['id']], foyer_membres($f)),
         'listes'  => $listes,
@@ -194,6 +204,7 @@ function courses_etat(array $moi): array
         'maison'  => json_decode($foyer['maison'], true) ?: [],
         'ordre'   => rayons_ordonner(json_decode($foyer['ordre'], true)),
         'memoire' => (object) $memoire,
+        'habitues' => $habitues,
     ];
     return $etat + ['version' => md5(json_encode($etat)), 'quand' => (int) (microtime(true) * 1000)];
 }
@@ -202,7 +213,14 @@ function courses_etat(array $moi): array
 function rayons_ordonner(mixed $ordre): array
 {
     $ordre = array_values(array_unique(array_filter(is_array($ordre) ? $ordre : [], fn($r) => in_array($r, MM_RAYONS, true))));
-    return array_merge($ordre, array_values(array_diff(MM_RAYONS, $ordre)));
+    // Un rayon qui manque (ajouté au site après coup) se place juste après son voisin habituel
+    foreach (MM_RAYONS as $i => $r) {
+        if (!in_array($r, $ordre, true)) {
+            $avant = $i ? array_search(MM_RAYONS[$i - 1], $ordre, true) + 1 : 0;
+            array_splice($ordre, $avant, 0, [$r]);
+        }
+    }
+    return $ordre;
 }
 
 /* ------------------------------------------------------------------ */
@@ -266,7 +284,16 @@ function courses_changement(array $c, array $moi, int $f): void
 
         case 'prendre': // ids, p : mettre dans le caddie ou remettre dans la liste
             if ($ids) {
+                // À faire avant de cocher : seules les lignes qui changent vraiment comptent
+                courses_retenir($ids, !empty($c['p']), $f);
                 bdd()->prepare("UPDATE $tG SET pris = ? WHERE uid IN ($marques) AND $ici")->execute([empty($c['p']) ? 0 : 1, ...$ids, $f]);
+            }
+            return;
+
+        case 'oublier': // noms : retirer des produits déjà achetés
+            $noms = array_slice(array_values(array_filter(is_array($c['noms'] ?? null) ? $c['noms'] : [], 'is_string')), 0, 50);
+            foreach ($noms as $nom) {
+                bdd()->prepare('DELETE FROM ' . table('courses_habitues') . ' WHERE foyer_id = ? AND nom = ?')->execute([$f, $nom]);
             }
             return;
 
@@ -318,6 +345,29 @@ function courses_changement(array $c, array $moi, int $f): void
             }
             bdd()->prepare('UPDATE ' . table('foyers') . ' SET maison = ? WHERE id = ?')->execute([json_encode($maison, JSON_UNESCAPED_UNICODE), $f]);
             return;
+    }
+}
+
+/**
+ * Retient les produits ajoutés à la main au moment où on les met dans le caddie, avec leur quantité.
+ * Si on les remet dans la liste, l'achat n'est plus compté.
+ */
+function courses_retenir(array $ids, bool $pris, int $f): void
+{
+    $tH = table('courses_habitues');
+    $lignes = 'FROM ' . table('courses_lignes') . ' g JOIN ' . table('courses_listes') . ' l ON l.uid = g.liste_uid
+        WHERE g.uid IN (' . implode(',', array_fill(0, count($ids), '?')) . ') AND l.foyer_id = ? AND g.recette IS NULL AND g.pris = ?';
+    if ($pris) {
+        bdd()->prepare("INSERT INTO $tH (foyer_id, nom, quantite, unite, fois, vu_le) SELECT l.foyer_id, g.nom, g.quantite, g.unite, 1, ? $lignes
+            ON DUPLICATE KEY UPDATE fois = $tH.fois + 1, quantite = VALUES(quantite), unite = VALUES(unite), vu_le = VALUES(vu_le)")
+            ->execute([maintenant(), ...$ids, $f, 0]);
+        return;
+    }
+    $st = bdd()->prepare("SELECT g.nom $lignes");
+    $st->execute([...$ids, $f, 1]);
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $nom) {
+        bdd()->prepare("UPDATE $tH SET fois = fois - 1 WHERE foyer_id = ? AND nom = ? AND fois > 0")->execute([$f, $nom]);
+        bdd()->prepare("DELETE FROM $tH WHERE foyer_id = ? AND nom = ? AND fois = 0")->execute([$f, $nom]);
     }
 }
 

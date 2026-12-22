@@ -809,6 +809,12 @@ button.ingredient { display: flex; gap: 10px; align-items: flex-start; width: 10
 .courses__choix img { width: 72px; height: 72px; border-radius: 16px; }
 .courses__choix img.photo-pleine { width: 100%; height: 90px; object-fit: cover; }
 
+.courses__suggestions { flex-basis: 100%; }
+.courses__suggestions[hidden] { display: none; }
+.bulle--la { border-style: dashed; opacity: .75; cursor: default; }
+.courses-fen__resultats { display: flex; flex-direction: column; gap: 16px; }
+.courses-fen__rayon { display: flex; align-items: center; gap: 8px; }
+
 /* Mon foyer (réglages) */
 .foyer h2 { display: flex; align-items: center; gap: 12px; }
 .foyer h3 { font-size: 17px; margin: 16px 0 10px; }

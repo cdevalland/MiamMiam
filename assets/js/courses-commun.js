@@ -15,6 +15,8 @@
     return n;
   };
   const icone = (nom, t = 26) => el('img', { src: 'assets/icones/couleur/' + nom + '.svg', alt: '', width: t, height: t });
+  // Le dessin d'« Épicerie salée » a changé : nouveau nom de fichier, sinon les navigateurs gardent l'ancien
+  const iconeRayon = (r, t) => icone('rayon-' + (r === 'sale' ? 'epicerie' : r), t);
   const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => x.toString(16).padStart(2, '0')).join('');
 
   /* ---------- Noms d'articles ---------- */
@@ -105,7 +107,7 @@
 
   const RAYONS = {
     legumes: 'Fruits et légumes', viande: 'Boucherie', poisson: 'Poissonnerie', cremerie: 'Crèmerie et œufs', pain: 'Boulangerie',
-    sale: 'Épicerie salée', sucre: 'Épicerie sucrée', boisson: 'Boissons', surgele: 'Surgelés', maison: 'Maison et hygiène', autre: 'Autres',
+    conserve: 'Conserves', sale: 'Épicerie salée', sucre: 'Épicerie sucrée', boisson: 'Boissons', surgele: 'Surgelés', maison: 'Maison et hygiène', autre: 'Autres',
   };
   // Mots qui font deviner le rayon. Le premier mot reconnu l'emporte (« glace à la vanille » → glace),
   // puis le plus long (« lait de coco » → avant « lait »). Le foyer peut toujours corriger.
@@ -115,7 +117,8 @@
     poisson: 'poisson, saumon, cabillaud, colin, lieu, merlu, truite, bar, daurade, dorade, sole, lotte, maquereau, thon frais, crevette, gambas, moule, huître, coquille saint-jacques, saint-jacques, noix de saint-jacques, calamar, poulpe, crabe, langoustine, homard, surimi, fruit de mer, haddock',
     cremerie: 'lait, beurre, œuf, jaune d’œuf, blanc d’œuf, crème, crème fraîche, yaourt, fromage, fromage blanc, petit-suisse, comté, gruyère, emmental, parmesan, mozzarella, chèvre, feta, ricotta, mascarpone, roquefort, camembert, brie, reblochon, raclette, cheddar, beaufort, cantal, morbier, burrata, margarine, pâte brisée, pâte feuilletée, pâte sablée, pâte à pizza, levure fraîche, levure de boulanger, skyr, faisselle',
     pain: 'pain, pain de mie, baguette, brioche, croissant, viennoiserie, tortilla, wrap, pita, bun, ficelle',
-    sale: 'pâtes, spaghetti, tagliatelle, macaroni, penne, lasagne, nouille, vermicelle, riz, semoule, couscous, boulgour, quinoa, polenta, lentille, pois chiche, pois cassé, haricot rouge, haricot blanc, sel, poivre, huile, vinaigre, moutarde, mayonnaise, ketchup, sauce, sauce tomate, sauce soja, concentré de tomate, purée de tomate, coulis de tomate, pulpe de tomate, tomate pelée, tomate concassée, tomate séchée, thon, sardine, maïs, olive, câpre, cornichon, bouillon, fond de veau, cube, soupe, chips, biscuit apéritif, cacahuète, pistache, noix de cajou, noix de muscade, muscade, curry, cumin, paprika, curcuma, safran, piment d’espelette, herbes de provence, épice, clou de girofle, lait de coco, crème de coco, chapelure, crouton, tofu, conserve, anchois, purée',
+    conserve: 'pois chiche, haricot rouge, haricot blanc, concentré de tomate, purée de tomate, coulis de tomate, pulpe de tomate, tomate pelée, tomate concassée, thon, sardine, maïs, conserve, anchois, cassoulet, ravioli en boîte, flageolet, cœur de palmier, macédoine, maquereau en boîte, miette de thon, lentille en boîte',
+    sale: 'pâtes, coquillette, fusilli, farfalle, linguine, gnocchi, spaghetti, tagliatelle, macaroni, penne, lasagne, nouille, vermicelle, riz, semoule, couscous, boulgour, quinoa, polenta, lentille, pois cassé, sel, poivre, huile, vinaigre, moutarde, mayonnaise, ketchup, sauce, sauce tomate, sauce soja, tomate séchée, olive, câpre, cornichon, bouillon, fond de veau, cube, soupe, chips, biscuit apéritif, cacahuète, pistache, noix de cajou, noix de muscade, muscade, curry, cumin, paprika, curcuma, safran, piment d’espelette, herbes de provence, épice, clou de girofle, lait de coco, crème de coco, chapelure, crouton, tofu, purée',
     sucre: 'farine, sucre, sucre vanillé, cassonade, maïzena, fécule, levure, levure chimique, bicarbonate, chocolat, cacao, pépite de chocolat, miel, confiture, sirop d’érable, sirop d’agave, pâte à tartiner, nutella, cannelle, vanille, gousse de vanille, extrait de vanille, café, thé, infusion, tisane, biscuit, gâteau, madeleine, boudoir, spéculoos, céréale, muesli, flocon d’avoine, compote, bonbon, amande, poudre d’amande, noix, noisette, noix de coco, noix de pécan, pignon, raisin sec, abricot sec, pruneau, datte, fruit sec, gélatine, agar-agar, lait concentré, crème de marron, praliné, colorant, fleur d’oranger, eau de fleur d’oranger',
     boisson: 'eau, eau gazeuse, jus, vin, vin blanc, vin rouge, bière, cidre, champagne, crémant, rhum, whisky, porto, cognac, limonade, soda, coca, sirop, orangina, lait d’amande, lait d’avoine, lait de soja, schweppes, apéritif, alcool',
     surgele: 'surgelé, glace, sorbet, glaçon, frites, bâtonnet de glace, esquimau',
@@ -125,6 +128,7 @@
   const deviner = (nom) => {
     const k = ' ' + cle(nom) + ' ';
     if (/ surgelee? /.test(k)) return 'surgele';
+    if (/ (en|de) (boite|conserve) /.test(k)) return 'conserve';
     let r = 'autre';
     let pos = Infinity;
     let long = 0;
@@ -232,5 +236,5 @@
     const f = fenetre(r.titre, corps(), pied());
   };
 
-  window.mmCourses = { el, icone, uid, norm, cle, contient, majuscule, nomCourt, estMaison, FACTEURS, enBase, quantiteTxt, ajuster, total, lire, RAYONS, deviner, fenetre, fermer, garderFocus, bulleListe, fenetreRecette };
+  window.mmCourses = { el, icone, iconeRayon, uid, norm, cle, contient, majuscule, nomCourt, estMaison, FACTEURS, enBase, quantiteTxt, ajuster, total, lire, RAYONS, deviner, fenetre, fermer, garderFocus, bulleListe, fenetreRecette };
 })();

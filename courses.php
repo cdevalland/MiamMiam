@@ -24,7 +24,9 @@ debut_page(['titre' => 'Courses', 'retour' => './']);
       <input type="text" id="article" placeholder="2 litres de lait" autocomplete="off" enterkeyhint="done" maxlength="250">
       <button type="submit" class="mini mini--rouge">Ajouter</button>
     </form>
+    <div class="bulles courses__suggestions" id="suggestions" role="group" aria-label="Produits habituels" hidden></div>
     <button type="button" class="pilule" id="depuis-recette"><img src="assets/icones/3d/recettes.webp" alt="" width="28" height="28"> Depuis une recette</button>
+    <button type="button" class="pilule" id="habituels"><img src="assets/icones/couleur/liste-panier.svg" alt="" width="28" height="28"> Produits habituels</button>
     <button type="button" class="pilule courses__menu" id="ouvrir-menu" aria-label="Options de la liste">···</button>
   </div>
 
