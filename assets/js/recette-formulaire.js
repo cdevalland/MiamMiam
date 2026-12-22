@@ -43,10 +43,10 @@
     const nouvelles = []; // { fichier, url, remplace: tuile d'une photo existante rognée }
     let principale = null; // la nouvelle photo choisie comme principale, s'il y en a une
     const ajout = champ.closest('.photo--ajouter');
-    // Sur téléphone : deux tuiles, « Prendre une photo » (appareil) et « Choisir dans la galerie »
+    // Sur téléphone : deux tuiles, « Prendre une photo » (appareil) et « Ajouter une photo » (galerie)
     const appareil = document.getElementById('champ-appareil');
     if (tactile && appareil) {
-      document.getElementById('ajouter-titre').textContent = 'Choisir dans la galerie';
+      document.getElementById('ajouter-titre').textContent = 'Ajouter une photo';
       document.getElementById('ajouter-icone').hidden = false;
       document.getElementById('ajouter-icone-pc').hidden = true;
       appareil.addEventListener('change', () => {
