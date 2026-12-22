@@ -179,28 +179,28 @@ function ouvrir_appareil(int $utilisateurId): void
 }
 
 /**
- * Retient la page d'autorisation du connecteur Claude, pour y revenir après la connexion.
- * Aucune autre adresse n'est acceptée (voir apres_connexion).
+ * Retient la page demandée (ouverte depuis Claude), pour y revenir après la connexion.
+ * Seules les pages listées dans apres_connexion sont acceptées.
  */
-function retenir_retour(): void
+function retenir_retour(string $page): void
 {
-    poser_cookie('miammiam_retour', (string) ($_SERVER['QUERY_STRING'] ?? ''), 20 * 60);
+    poser_cookie('miammiam_retour', $page, 20 * 60);
 }
 
-/** Vrai si la personne se connecte pour autoriser Claude. */
+/** Vrai si la personne se connecte pour revenir ensuite à une page précise. */
 function retour_attendu(): bool
 {
     return (string) ($_COOKIE['miammiam_retour'] ?? '') !== '';
 }
 
-/** Après la connexion : retour à l'autorisation de Claude si elle était en cours, sinon à l'accueil. */
+/** Après la connexion : retour à la page demandée, sinon à l'accueil. */
 function apres_connexion(): never
 {
     $retour = (string) ($_COOKIE['miammiam_retour'] ?? '');
     if ($retour !== '') {
         poser_cookie('miammiam_retour', '', -1);
-        if (preg_match('/^[A-Za-z0-9%&=._~+:\/-]{1,3000}$/', $retour)) {
-            aller('autoriser.php?' . $retour);
+        if (preg_match('/^(?:autoriser\.php\?[A-Za-z0-9%&=._~+:\/-]{1,3000}|photo-page\.php\?id=\d{1,10})$/D', $retour)) {
+            aller($retour);
         }
     }
     aller('./');

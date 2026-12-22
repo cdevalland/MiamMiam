@@ -20,8 +20,12 @@ function consignes_claude(): string
         - Pour ranger la recette, appelle lister_libelles et choisis seulement des libellés existants qui conviennent vraiment.
         - « source » est le nom du livre, du site ou de la personne d'où vient la recette (exemple : « IG Bas »).
           Ne le devine pas : s'il n'est ni visible ni donné, laisse-le vide.
-        - Après la création, donne à la personne le lien de la recette pour qu'elle la relise. La photo du plat ne peut pas être
-          envoyée par le connecteur : elle s'ajoute dans MiamMiam, avec le bouton Modifier.
+        - Recette lue sur la photo d'une page : dans « notes », indique toujours le numéro de page s'il est visible, et le titre
+          du livre s'il est visible ou donné. Pour une page manuscrite, indique « Recette manuscrite ». Ne devine rien.
+        - Après la création, donne à la personne le lien de la recette pour qu'elle la relise.
+        - Le connecteur ne peut pas recevoir de photo. Si la recette vient de la photo d'une page (livre ou manuscrit), donne aussi,
+          bien en vue, le lien « Ajouter la photo de la page » renvoyé par creer_recette : la personne veut garder cette photo
+          dans la recette. La photo du plat s'ajoute, elle, avec le bouton Modifier.
         TXT;
 }
 
@@ -179,7 +183,8 @@ function outil_creer_recette(array $a, array $moi): string
     $st = bdd()->prepare("SELECT id FROM $tR WHERE utilisateur_id = ? AND titre = ? AND COALESCE(ingredients, '') = ? AND COALESCE(etapes, '') = ? LIMIT 1");
     $st->execute([$moi['id'], $titre, $ingredients, $etapes]);
     if ($deja = $st->fetchColumn()) {
-        return "Cette recette est déjà enregistrée, rien n'a été ajouté : " . url_site() . 'recette.php?id=' . $deja;
+        return "Cette recette est déjà enregistrée, rien n'a été ajouté : " . url_site() . "recette.php?id=$deja\n"
+            . 'Ajouter la photo de la page (si la recette vient d\'une photo) : ' . url_site() . "photo-page.php?id=$deja";
     }
 
     $db = bdd();
@@ -204,7 +209,8 @@ function outil_creer_recette(array $a, array $moi): string
     }
 
     $r = "Recette « $titre » enregistrée : " . url_site() . "recette.php?id=$id\n"
-        . 'Pour la corriger ou ajouter une photo : ' . url_site() . "recette-modifier.php?id=$id\n"
+        . 'Ajouter la photo de la page (si la recette vient d\'une photo) : ' . url_site() . "photo-page.php?id=$id\n"
+        . 'Pour la corriger ou ajouter une photo du plat : ' . url_site() . "recette-modifier.php?id=$id\n"
         . 'Libellés : ' . ($poses ? implode(', ', $poses) : 'aucun') . '.';
     return $r . ($inconnus ? "\nLibellés non posés (inconnus, ou un seul choix possible dans leur groupe) : " . implode(', ', $inconnus) . '.' : '');
 }

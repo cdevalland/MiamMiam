@@ -184,9 +184,11 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
 
             // Photos : suppressions, nouvelles, photo principale
             $tP = table('photos');
-            $st = $db->prepare("SELECT id, fichier FROM $tP WHERE recette_id = ?");
+            $st = $db->prepare("SELECT id, fichier, ordre FROM $tP WHERE recette_id = ?");
             $st->execute([$id]);
-            $existantes = $st->fetchAll(PDO::FETCH_KEY_PAIR);
+            $lignesPhotos = $st->fetchAll();
+            $existantes = array_column($lignesPhotos, 'fichier', 'id');
+            $ordres = array_map('intval', array_column($lignesPhotos, 'ordre', 'id'));
             foreach (array_map('intval', (array) ($_POST['photo_suppr'] ?? [])) as $pid) {
                 if (isset($existantes[$pid])) {
                     $db->prepare("DELETE FROM $tP WHERE id = ?")->execute([$pid]);
@@ -194,6 +196,8 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
                     unset($existantes[$pid]);
                 }
             }
+            $avaitPlat = (bool) array_filter($ordres, fn($o) => $o < MM_ORDRE_PAGE);
+            $platAjoute = null; // première photo du plat ajoutée maintenant
             $principale = (string) ($_POST['photo_principale'] ?? '');
             $avertissements = [];
             $nouvellesIds = [];
@@ -224,9 +228,15 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
                     }
                     try {
                         [$f, $l, $h] = photo_convertir($fichiers['tmp_name'][$k]);
+                        // Une photo de page rognée reste une photo de page
+                        $ordre = $ordres[(int) ($_POST['photo_remplace'][$k] ?? 0)] ?? 0;
+                        $ordre = $ordre >= MM_ORDRE_PAGE ? $ordre : 100 + $k;
                         $db->prepare("INSERT INTO $tP (recette_id, fichier, largeur, hauteur, ordre, cree_le) VALUES (?, ?, ?, ?, ?, ?)")
-                            ->execute([$id, $f, $l, $h, 100 + $k, maintenant()]);
+                            ->execute([$id, $f, $l, $h, $ordre, maintenant()]);
                         $nouvellesIds[$k] = (int) $db->lastInsertId();
+                        if ($ordre < MM_ORDRE_PAGE) {
+                            $platAjoute ??= $nouvellesIds[$k];
+                        }
                     } catch (RuntimeException $ex) {
                         $avertissements[] = "« $nomFichier » : " . $ex->getMessage();
                     }
@@ -237,6 +247,10 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
                 $pid = $nouvellesIds[$m[1]];
             } elseif (isset($existantes[(int) $principale])) {
                 $pid = (int) $principale;
+            }
+            // La photo de la page n'était principale qu'en attendant : la première photo du plat la remplace
+            if ($platAjoute && !$avaitPlat && ($ordres[$pid] ?? 0) >= MM_ORDRE_PAGE) {
+                $pid = $platAjoute;
             }
             $db->prepare("UPDATE $tP SET principale = 0 WHERE recette_id = ?")->execute([$id]);
             if ($pid) {
@@ -308,6 +322,7 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
             <div class="photo">
               <img src="<?= e(photo_url($ph['fichier'], true)) ?>" data-grande="<?= e(photo_url($ph['fichier'])) ?>" alt="" loading="lazy">
               <label class="photo__choix"><input type="radio" name="photo_principale" value="<?= (int) $ph['id'] ?>"<?= $ph['principale'] ? ' checked' : '' ?>> Principale</label>
+              <?php if ((int) $ph['ordre'] >= MM_ORDRE_PAGE): ?><span class="photo__note">Photo de la page</span><?php endif; ?>
               <label class="photo__choix photo__choix--suppr"><input type="checkbox" name="photo_suppr[]" value="<?= (int) $ph['id'] ?>"> Supprimer</label>
             </div>
           <?php endforeach; ?>

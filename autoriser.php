@@ -46,7 +46,7 @@ if (!$moi) {
     if (est_post()) {
         page_erreur('Ta connexion à MiamMiam s\'est fermée entre-temps. Recommence depuis Claude.', 'Connecteur Claude');
     }
-    retenir_retour();
+    retenir_retour('autoriser.php?' . ($_SERVER['QUERY_STRING'] ?? ''));
     aller('connexion.php');
 }
 if (!schema_a_jour()) {
