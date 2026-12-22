@@ -264,6 +264,69 @@ function etapes_schema(): array
                 "UPDATE {p}groupes SET ordre = 25 WHERE code = 'cuisson'",
             ],
         ],
+
+        7 => [
+            'titre' => 'Listes de courses et foyers',
+            'sql'   => [
+                // Un foyer = les personnes qui partagent les mêmes listes de courses.
+                // Quelqu'un « sans foyer » a en fait un foyer à lui tout seul, créé au besoin.
+                "CREATE TABLE IF NOT EXISTS {p}foyers (
+                    id      INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    maison  TEXT NOT NULL,
+                    ordre   TEXT NOT NULL,
+                    cree_le DATETIME NOT NULL
+                ) $moteur",
+
+                // Clé sur le membre : chacun n'appartient qu'à un seul foyer.
+                "CREATE TABLE IF NOT EXISTS {p}foyers_membres (
+                    utilisateur_id INT UNSIGNED NOT NULL PRIMARY KEY,
+                    foyer_id       INT UNSIGNED NOT NULL,
+                    depuis_le      DATETIME NOT NULL,
+                    KEY foyer (foyer_id),
+                    CONSTRAINT {p}fm_utilisateur FOREIGN KEY (utilisateur_id) REFERENCES {p}utilisateurs (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}fm_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Les identifiants des listes et des lignes sont tirés au hasard par le navigateur :
+                // on peut ainsi en créer sans réseau et renvoyer deux fois la même demande sans doublon.
+                "CREATE TABLE IF NOT EXISTS {p}courses_listes (
+                    uid         CHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+                    foyer_id    INT UNSIGNED NOT NULL,
+                    nom         VARCHAR(60) NOT NULL,
+                    icone       VARCHAR(20) NOT NULL DEFAULT 'panier',
+                    principale  TINYINT(1) NOT NULL DEFAULT 0,
+                    cree_le     DATETIME NOT NULL,
+                    KEY foyer (foyer_id),
+                    CONSTRAINT {p}cl_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Une ligne par ajout. « Farine » venue de deux recettes = deux lignes ; la page les
+                // regroupe et fait le total.
+                "CREATE TABLE IF NOT EXISTS {p}courses_lignes (
+                    uid       CHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+                    liste_uid CHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                    nom       VARCHAR(250) NOT NULL,
+                    quantite  DECIMAL(10,3) NULL,
+                    unite     VARCHAR(40) NULL,
+                    recette   VARCHAR(190) NULL,
+                    auteur_id INT UNSIGNED NULL,
+                    pris      TINYINT(1) NOT NULL DEFAULT 0,
+                    cree_le   DATETIME NOT NULL,
+                    KEY liste (liste_uid),
+                    CONSTRAINT {p}cg_liste FOREIGN KEY (liste_uid) REFERENCES {p}courses_listes (uid) ON DELETE CASCADE,
+                    CONSTRAINT {p}cg_auteur FOREIGN KEY (auteur_id) REFERENCES {p}utilisateurs (id) ON DELETE SET NULL
+                ) $moteur",
+
+                // Rayon choisi à la main pour un article : retenu pour tout le foyer.
+                "CREATE TABLE IF NOT EXISTS {p}courses_rayons (
+                    foyer_id INT UNSIGNED NOT NULL,
+                    article  VARCHAR(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+                    rayon    VARCHAR(20) NOT NULL,
+                    PRIMARY KEY (foyer_id, article),
+                    CONSTRAINT {p}cr_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE
+                ) $moteur",
+            ],
+        ],
     ];
 }
 

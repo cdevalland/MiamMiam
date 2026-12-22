@@ -4,7 +4,7 @@
 (() => {
   const D = JSON.parse(document.getElementById('donnees-recette').textContent);
   const $ = (id) => document.getElementById(id);
-  const dire = (t) => window.mmMessage && window.mmMessage(t);
+  const dire = (t, action) => window.mmMessage && window.mmMessage(t, action);
   const el = (tag, attrs, ...enfants) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -50,6 +50,20 @@
     const pas = base >= 1 && Number.isInteger(base) ? 1 : base;
     $('moins').addEventListener('click', () => { if (n - pas >= pas * 0.999) { n = Math.round((n - pas) * 100) / 100; majQuantites(); } });
     $('plus').addEventListener('click', () => { if (n < 999) { n = Math.round((n + pas) * 100) / 100; majQuantites(); } });
+  }
+
+  /* ---------- Ajouter aux courses ---------- */
+
+  const versCourses = $('vers-courses');
+  if (versCourses) {
+    versCourses.addEventListener('click', () => {
+      window.mmApi('courses-recette', { id: D.id }).then((x) => window.mmCourses.fenetreRecette({
+        recette: x.recette, listes: x.listes, liste: x.listes[0].id, maison: x.maison, portions: n,
+        ajouter: (l, lignes) => window.mmApi('courses', { changements: lignes }).then(
+          () => dire(lignes.length + (lignes.length > 1 ? ' articles ajoutés.' : ' article ajouté.'), { nom: 'Voir les courses', lien: 'courses.php' }),
+          (e) => { dire('Ajout impossible. Vérifie le réseau et recommence.'); throw e; }),
+      })).catch(() => dire('Il faut du réseau pour ajouter une recette aux courses.'));
+    });
   }
 
   /* ---------- Lignes à barrer, étapes à cocher ---------- */

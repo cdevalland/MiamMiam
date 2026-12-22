@@ -4,12 +4,20 @@
   // Message « bientôt » pour les boutons pas encore branchés
   const zone = document.getElementById('message');
   let minuteur;
-  const afficher = (texte) => {
+  // action (facultatif) : { nom, faire } ou { nom, lien }, par exemple « Annuler »
+  const afficher = (texte, action) => {
     if (!zone) return;
     zone.textContent = texte;
+    if (action) {
+      const b = document.createElement(action.lien ? 'a' : 'button');
+      b.textContent = action.nom;
+      if (action.lien) b.href = action.lien;
+      else { b.type = 'button'; b.addEventListener('click', () => { zone.classList.remove('visible'); action.faire(); }); }
+      zone.append(b);
+    }
     zone.classList.add('visible');
     clearTimeout(minuteur);
-    minuteur = setTimeout(() => zone.classList.remove('visible'), 2600);
+    minuteur = setTimeout(() => zone.classList.remove('visible'), action ? 6000 : 2600);
   };
   window.mmMessage = afficher;
 

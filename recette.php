@@ -203,7 +203,9 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
         <button type="button" class="ingredient" aria-pressed="false"><span class="case" aria-hidden="true">✓</span>
           <span><?php if ($debut !== ''): ?><strong class="qte" data-q="<?= e((string) $ing['quantite']) ?>" data-q2="<?= e((string) $ing['quantite2']) ?>" data-u="<?= e((string) $ing['unite']) ?>" data-texte="<?= e(rtrim($debut)) ?>"><?= e(rtrim($debut)) ?></strong> <?php endif; ?><?= e($fin) ?></span></button>
       <?php endforeach; ?>
-      <button type="button" class="bouton-courses" disabled>Ajouter à la liste de courses (bientôt)</button>
+      <?php if ($ingredients && schema_a_jour()): ?>
+        <button type="button" class="bouton-courses" id="vers-courses"><img src="assets/icones/couleur/liste-panier.svg" alt="" width="28" height="28"> Ajouter aux courses</button>
+      <?php endif; ?>
     </section>
 
     <section class="carte-blanche carte-blanche--gauche" id="etapes">
@@ -270,4 +272,4 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
 <script id="donnees-recette" type="application/json"><?= json_encode([
     'id' => $id, 'titre' => $r['titre'], 'portions' => $r['portions'], 'unite' => (string) $r['portions_unite'],
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
-<?php fin_page(['js' => ['js/recette.js']]); ?>
+<?php fin_page(['js' => ['js/courses-commun.js', 'js/recette.js']]); ?>
