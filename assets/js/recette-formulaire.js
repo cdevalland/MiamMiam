@@ -183,17 +183,37 @@
 
     // Coller une photo : bouton (lit le presse-papier) ou Ctrl+V / « Coller » sur la page
     const PAS_DE_PHOTO = 'Le presse-papier ne contient pas de photo. Copie d\'abord une image (clic droit ou appui long sur l\'image, puis « Copier l\'image »), et recommence.';
-    if (boutonColler && navigator.clipboard && navigator.clipboard.read) {
+    if (boutonColler) {
       boutonColler.dataset.possible = '1';
       boutonColler.hidden = false;
+      const lisible = !!(navigator.clipboard && navigator.clipboard.read);
+      // Sans accès direct au presse-papier (certains navigateurs), la tuile devient une zone
+      // où l'on colle soi-même : appui long, puis « Coller ».
+      const zoneDeCollage = () => {
+        boutonColler.setAttribute('contenteditable', 'true');
+        boutonColler.classList.add('photo--coller-ici');
+        boutonColler.querySelector('span').textContent = 'Appuie longuement ici, puis « Coller »';
+        boutonColler.focus();
+      };
+      boutonColler.addEventListener('input', () => { // on ne garde pas le texte tapé ou collé
+        boutonColler.querySelectorAll('img:not([width="40"])').forEach((x) => x.remove());
+        Array.from(boutonColler.childNodes).forEach((x) => { if (x.nodeType === 3) x.remove(); });
+      });
+      boutonColler.addEventListener('keydown', (ev) => {
+        if (boutonColler.isContentEditable) { if (!(ev.ctrlKey || ev.metaKey)) ev.preventDefault(); return; }
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); boutonColler.click(); }
+      });
       boutonColler.addEventListener('click', async () => {
         alerter('');
+        if (boutonColler.isContentEditable) return;
+        if (!lisible) { zoneDeCollage(); return; }
         let elements;
         try {
           elements = await navigator.clipboard.read();
         } catch (e) {
-          alerter(e && e.name === 'DataError' ? PAS_DE_PHOTO
-            : 'Le navigateur n\'a pas laissé lire le presse-papier. Essaie Ctrl+V (ou appui long sur la page, puis « Coller »).');
+          if (e && e.name === 'DataError') { alerter(PAS_DE_PHOTO); return; }
+          zoneDeCollage();
+          alerter('Le navigateur n\'a pas laissé lire le presse-papier. Appuie longuement sur la tuile « Coller », puis « Coller » (ou Ctrl+V sur un ordinateur).');
           return;
         }
         const fichiers = [];
@@ -217,7 +237,8 @@
         ev.preventDefault();
         ajouter(fichiers, 'collee');
         zone.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      } else if (!dansUnChamp) {
+      } else if (!dansUnChamp || (boutonColler && boutonColler.contains(cible))) {
+        if (boutonColler && boutonColler.contains(cible)) ev.preventDefault();
         alerter(PAS_DE_PHOTO);
       }
     });
