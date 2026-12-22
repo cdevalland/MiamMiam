@@ -29,6 +29,13 @@
 
   /* ---------- Changements ---------- */
 
+  // Un produit ajouté à la main et mis dans le caddie devient un produit habituel (voir courses_retenir)
+  const retenir = (E, x) => {
+    const h = E.habitues.find((y) => C.norm(y.n) === C.norm(x.n));
+    if (x.p && h) Object.assign(h, { q: x.q, u: x.u, f: h.f + 1 });
+    else if (x.p) E.habitues.push({ n: x.n, q: x.q, u: x.u, f: 1 });
+    else if (h && --h.f < 1) E.habitues.splice(E.habitues.indexOf(h), 1);
+  };
   // Mêmes effets que courses_changement() dans inc/courses.php
   const appliquer = (E, c) => {
     const vise = new Set(c.ids || []);
@@ -39,7 +46,12 @@
         E.lignes.push({ id: c.id, l: l.id, n: c.n, q: c.q, u: c.u || '', r: c.r || null, a: c.a || D.prenom, p: !!c.p });
         return;
       }
-      case 'prendre': E.lignes.forEach((x) => { if (vise.has(x.id)) x.p = c.p; }); return;
+      case 'prendre': E.lignes.forEach((x) => {
+        if (!vise.has(x.id) || x.p === c.p) return;
+        x.p = c.p;
+        if (!x.r) retenir(E, x);
+      }); return;
+      case 'oublier': E.habitues = E.habitues.filter((h) => !c.noms.includes(h.n)); return;
       case 'quantite': E.lignes.forEach((x) => { if (vise.has(x.id)) x.q = c.q; }); return;
       case 'supprimer': E.lignes = E.lignes.filter((x) => !vise.has(x.id)); return;
       case 'liste-creer': if (!E.listes.some((x) => x.id === c.id)) E.listes.push({ id: c.id, nom: c.nom, icone: c.icone, principale: false }); return;
@@ -52,6 +64,9 @@
   let E = null; // état affiché
   const calculer = () => {
     E = JSON.parse(JSON.stringify(serveur));
+    // État gardé dans le téléphone avant l'arrivée de ces nouveautés
+    E.habitues = E.habitues || [];
+    Object.keys(C.RAYONS).forEach((r) => { if (!E.ordre.includes(r)) E.ordre.push(r); });
     file.forEach((c) => appliquer(E, c));
     if (!E.listes.some((l) => l.id === liste)) liste = E.listes[0].id;
   };
@@ -160,7 +175,7 @@
     blocs.push(el('div', { class: 'rayons' }, E.ordre.map((r) => {
       const ici = groupes.filter((g) => g.rayon === r);
       return ici.length ? el('section', { class: 'rayon' }, el('div', { class: 'rayon__carte' },
-        el('h2', {}, icone('rayon-' + r, 38), C.RAYONS[r]), ici.map((g) => ligne(g, false)))) : null;
+        el('h2', {}, C.iconeRayon(r, 38), C.RAYONS[r]), ici.map((g) => ligne(g, false)))) : null;
     })));
     if (recettes.length) {
       blocs.push(el('section', { class: 'courses__recettes' }, el('h2', {}, 'Recettes dans cette liste'), el('div', { class: 'bulles' }, recettes.map((r) =>
@@ -182,6 +197,7 @@
         pris.map((g) => ligne(g, true))));
     }
     C.garderFocus($('contenu'), () => $('contenu').replaceChildren(...blocs));
+    suggerer();
   };
 
   /* ---------- Ajouter à la main ---------- */
@@ -192,12 +208,104 @@
     changer(...l);
     dire(l.length > 1 ? l.length + ' articles ajoutés.' : l[0].n + ' : ajouté.');
   };
-  $('ajout').addEventListener('submit', (e) => { e.preventDefault(); ajouterTextes([$('article').value]); $('article').value = ''; $('article').focus(); });
+  $('ajout').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = $('article').value;
+    $('article').value = '';
+    ajouterTextes([t]);
+    suggerer();
+    $('article').focus();
+  });
+  $('article').addEventListener('input', () => suggerer());
   // Coller plusieurs lignes : un article par ligne
   $('article').addEventListener('paste', (e) => {
     const t = e.clipboardData ? e.clipboardData.getData('text') : '';
     if (/\n/.test(t.trim())) { e.preventDefault(); ajouterTextes(t.split(/\n/)); }
   });
+
+  /* ---------- Produits habituels ---------- */
+
+  // Un par article, les plus achetés d'abord : [{ cle, n, q, u, f, noms, rayon, la (déjà dans la liste) }]
+  const habituels = () => {
+    const dedans = new Set(deLaListe(false).map((x) => cle(x.n)));
+    const g = new Map();
+    for (const h of E.habitues) {
+      const k = cle(h.n);
+      const vu = g.get(k);
+      if (vu) { vu.f += h.f; vu.noms.push(h.n); } else g.set(k, { ...h, cle: k, noms: [h.n], rayon: E.memoire[k] || C.deviner(h.n), la: dedans.has(k) });
+    }
+    return Array.from(g.values()).sort((a, b) => b.f - a.f);
+  };
+  const enLigne = (h) => ({ quoi: 'ajouter', id: C.uid(), l: liste, n: h.n, q: h.q, u: h.u });
+  const avecQuantite = (h) => { const q = C.total([h]); return h.n + (q ? ' · ' + q : ''); };
+
+  // Sous le champ : les produits habituels dont un mot commence comme ce qu'on tape.
+  // Une quantité tapée (« 3 lait ») remplace celle de la dernière fois.
+  const suggerer = () => {
+    const t = $('article').value.trim();
+    const lu = t ? C.lire(t, D.unites) : null;
+    const debut = lu ? C.norm(lu.n) : '';
+    const trouves = debut.length < 2 ? [] : habituels().filter((h) => !h.la && (' ' + C.norm(h.n)).includes(' ' + debut)).slice(0, 6)
+      .map((h) => (lu.q == null ? h : { ...h, q: lu.q, u: lu.u || h.u }));
+    $('suggestions').hidden = !trouves.length;
+    $('suggestions').replaceChildren(...trouves.map((h) => el('button', { type: 'button', class: 'bulle bulle--liste', 'aria-label': 'Ajouter ' + avecQuantite(h), onclick: () => {
+      $('article').value = '';
+      changer(enLigne(h));
+      dire(h.n + ' : ajouté.');
+      $('article').focus();
+    } }, C.iconeRayon(h.rayon), avecQuantite(h))));
+  };
+
+  const ouvrirHabituels = () => {
+    const choisis = new Set();
+    let retirer = false; // on touche alors un produit pour l'enlever des habituels
+    let q = '';
+    let f = null;
+    const maj = () => C.garderFocus(f.voile, () => f.maj(corps(), pied()));
+    const champ = el('input', { type: 'search', placeholder: 'Chercher un produit', 'aria-label': 'Chercher un produit', autocomplete: 'off', 'data-f': 'champ', oninput: () => { q = C.norm(champ.value); resultats.replaceChildren(...produits()); } });
+    // Pendant la recherche, seuls les résultats sont redessinés : le champ garde la main (et le clavier du téléphone)
+    const recherche = el('div', { class: 'recherche recherche--petite' }, icone('loupe', 24), champ);
+    const resultats = el('div', { class: 'courses-fen__resultats' });
+    const bulle = (h) => {
+      const oui = choisis.has(h.cle);
+      if (retirer) {
+        return el('span', { class: 'bulle bulle--retirer' }, h.n, el('button', { type: 'button', 'aria-label': 'Retirer ' + h.n + ' des produits habituels',
+          onclick: () => { choisis.delete(h.cle); changer({ quoi: 'oublier', noms: h.noms }); maj(); } }, '×'));
+      }
+      return el('button', { type: 'button', class: 'bulle bulle--liste' + (h.la ? ' bulle--la' : oui ? ' bulle--verte' : ''), disabled: h.la, 'aria-pressed': String(oui), 'data-f': 'h-' + h.cle,
+        onclick: () => { if (oui) choisis.delete(h.cle); else choisis.add(h.cle); maj(); } }, (oui && !h.la ? '✓ ' : '') + avecQuantite(h) + (h.la ? ' · déjà dans la liste' : ''));
+    };
+    const corps = () => {
+      const tous = habituels();
+      if (tous.length) resultats.replaceChildren(...produits());
+      return tous.length ? [recherche, resultats] : [el('p', {}, 'Rien pour l\'instant. Quand tu mets dans le caddie un article ajouté à la main, MiamMiam le retient ici pour la prochaine fois.')];
+    };
+    const produits = () => {
+      const vus = habituels().filter((h) => (' ' + C.norm(h.n)).includes(q && ' ' + q));
+      return [
+        el('p', { class: 'petit' }, retirer ? 'Touche × pour retirer un produit. Tes listes ne changent pas.' : 'Touche ce qu\'il te faut.'),
+        ...E.ordre.map((r) => {
+          const ici = vus.filter((h) => h.rayon === r);
+          return ici.length ? el('div', {}, el('strong', { class: 'courses-fen__titre courses-fen__rayon' }, C.iconeRayon(r, 28), C.RAYONS[r]), el('div', { class: 'bulles' }, ici.map(bulle))) : null;
+        }),
+        vus.length ? null : el('p', { class: 'petit' }, 'Aucun produit habituel ne correspond.'),
+      ].filter(Boolean);
+    };
+    const pied = () => {
+      const tous = habituels();
+      const pris = tous.filter((h) => choisis.has(h.cle) && !h.la);
+      if (retirer) return [el('button', { type: 'button', class: 'pilule pilule--rouge', 'data-f': 'fini', onclick: () => { retirer = false; maj(); } }, 'Terminé')];
+      return [
+        tous.length ? el('button', { type: 'button', class: 'pilule', 'data-f': 'fini', onclick: () => { retirer = true; maj(); } }, 'Faire le tri') : null,
+        el('button', { type: 'button', class: 'pilule pilule--rouge', 'data-f': 'ok', disabled: !pris.length, onclick: () => {
+          C.fermer();
+          changer(...pris.map(enLigne));
+          dire(pluriel(pris.length, 'article ajouté.', 'articles ajoutés.'));
+        } }, pris.length ? 'Ajouter ' + pluriel(pris.length, 'article', 'articles') : 'Ajouter'),
+      ].filter(Boolean);
+    };
+    f = C.fenetre('Produits habituels', corps(), pied());
+  };
 
   /* ---------- Fenêtre d'un article ---------- */
 
@@ -221,7 +329,7 @@
         })),
         el('div', {}, el('strong', { class: 'courses-fen__titre' }, 'Rayon'), el('p', { class: 'petit' }, 'MiamMiam s\'en souviendra la prochaine fois.'),
           el('div', { class: 'bulles' }, E.ordre.map((r) => el('button', { type: 'button', class: 'bulle bulle--liste' + (g.rayon === r ? ' bulle--verte' : ''), 'aria-pressed': String(g.rayon === r), 'data-f': r,
-            onclick: () => faire({ quoi: 'rayon', article: k, rayon: r }) }, icone('rayon-' + r), C.RAYONS[r])))),
+            onclick: () => faire({ quoi: 'rayon', article: k, rayon: r }) }, C.iconeRayon(r), C.RAYONS[r])))),
         el('div', { class: 'bulles' },
           el('button', { type: 'button', class: 'mini', 'data-f': 'maison', onclick: () => {
             if (maison) faire(...E.maison.filter((m) => C.contient(k, cle(m))).map((m) => ({ quoi: 'maison', nom: m, oui: false })));
@@ -276,7 +384,7 @@
     const entree = (ic, nom, faire, danger) => el('button', { type: 'button', class: 'courses-menu' + (danger ? ' courses-menu--danger' : ''), onclick: faire }, icone(ic, 32), nom);
     C.fenetre('Liste « ' + L.nom + ' »', [
       entree('rayon-legumes', 'Ordre des rayons', ouvrirOrdre),
-      entree('rayon-sale', 'Produits toujours à la maison', ouvrirMaison),
+      entree('rayon-epicerie', 'Produits toujours à la maison', ouvrirMaison),
       el('a', { class: 'courses-menu', href: 'reglages.php#foyer' }, icone('foyer', 32), 'Mon foyer'),
       entree('imprimante', 'Imprimer la liste', () => { C.fermer(); setTimeout(() => window.print(), 50); }),
       entree('poubelle', 'Vider toute la liste', () => {
@@ -298,7 +406,7 @@
   const ouvrirOrdre = () => {
     const bouger = (k, d) => { const o = E.ordre.slice(); [o[k], o[k + d]] = [o[k + d], o[k]]; changer({ quoi: 'ordre', ordre: o }); f.maj(corps()); };
     const corps = () => [el('p', { class: 'petit' }, 'Mets-les dans l\'ordre où tu traverses ton magasin.'), el('div', {}, E.ordre.map((r, k) => el('div', { class: 'course course--ordre' },
-      icone('rayon-' + r, 34), el('strong', {}, C.RAYONS[r]),
+      C.iconeRayon(r, 34), el('strong', {}, C.RAYONS[r]),
       el('button', { type: 'button', class: 'pas', 'aria-label': 'Monter ' + C.RAYONS[r], 'data-f': 'h' + r, disabled: k === 0, onclick: () => bouger(k, -1) }, '↑'),
       el('button', { type: 'button', class: 'pas', 'aria-label': 'Descendre ' + C.RAYONS[r], 'data-f': 'b' + r, disabled: k === E.ordre.length - 1, onclick: () => bouger(k, 1) }, '↓'))))];
     const f = C.fenetre('Ordre des rayons', corps());
@@ -340,6 +448,7 @@
   };
 
   $('depuis-recette').addEventListener('click', ouvrirRecettes);
+  $('habituels').addEventListener('click', ouvrirHabituels);
   $('ouvrir-menu').addEventListener('click', ouvrirMenu);
 
   calculer();

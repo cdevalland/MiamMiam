@@ -363,6 +363,30 @@ function etapes_schema(): array
                 "ALTER TABLE {p}foyers ADD COLUMN planning TEXT NULL",
             ],
         ],
+
+        9 => [
+            'titre' => 'Produits habituels',
+            'sql'   => [
+                // Produits ajoutés à la main (pas ceux des recettes) et mis dans le caddie, avec la dernière
+                // quantité. « fois » : nombre d'achats. Majuscules et accents ne comptent pas dans le nom.
+                "CREATE TABLE IF NOT EXISTS {p}courses_habitues (
+                    foyer_id INT UNSIGNED NOT NULL,
+                    nom      VARCHAR(250) NOT NULL,
+                    quantite DECIMAL(10,3) NULL,
+                    unite    VARCHAR(40) NULL,
+                    fois     INT UNSIGNED NOT NULL DEFAULT 1,
+                    vu_le    DATETIME NOT NULL,
+                    PRIMARY KEY (foyer_id, nom),
+                    CONSTRAINT {p}ch_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Au départ : ce qui est déjà dans les listes
+                "INSERT IGNORE INTO {p}courses_habitues (foyer_id, nom, quantite, unite, fois, vu_le)
+                    SELECT l.foyer_id, g.nom, g.quantite, g.unite, 1, g.cree_le
+                      FROM {p}courses_lignes g JOIN {p}courses_listes l ON l.uid = g.liste_uid
+                     WHERE g.recette IS NULL ORDER BY g.cree_le DESC",
+            ],
+        ],
     ];
 }
 
