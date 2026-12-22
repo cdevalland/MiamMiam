@@ -3,7 +3,7 @@
 // Fichiers fixes (styles, police, icônes) : copie locale d'abord.
 // Changer VERSION à chaque modification de ces fichiers.
 
-const VERSION = 'miammiam-0.8.0';
+const VERSION = 'miammiam-0.8.1';
 const FICHIERS = [
   './',
   'assets/css/miammiam.css?v=0.7.0',
