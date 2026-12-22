@@ -723,3 +723,4 @@ button.ingredient { display: flex; gap: 10px; align-items: flex-start; width: 10
 .page-choix:focus-within { outline: 3px solid var(--jaune); }
 .page-choix--clair { background: #f6ece6; color: var(--encre); box-shadow: 0 5px 0 var(--trait); }
 .page-choix[hidden] { display: none; }
+.couper-ia { margin-bottom: 16px; }

@@ -1,7 +1,7 @@
 <?php
 /*
- * Inscription automatique de Claude (RFC 7591). Rien n'est enregistré : tout le monde reçoit
- * le même identifiant, et seules les adresses de retour de Claude sont acceptées.
+ * Inscription automatique de Claude ou de Mistral (RFC 7591). Rien n'est enregistré : chaque
+ * service reçoit toujours le même identifiant, et seules ses adresses de retour sont acceptées.
  */
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/oauth.php';
@@ -11,17 +11,29 @@ if (!est_post()) {
     erreur_oauth('invalid_request', 'Méthode POST attendue.', 405);
 }
 $d = json_decode((string) file_get_contents('php://input', false, null, 0, 65536), true);
-$retours = is_array($d) ? ($d['redirect_uris'] ?? null) : null;
-if (!is_array($retours) || !$retours || array_filter($retours, fn($r) => !in_array($r, MM_RETOURS_CLAUDE, true))) {
-    erreur_oauth('invalid_redirect_uri', 'MiamMiam n\'accepte que Claude (claude.ai).');
+$demandes = is_array($d) && is_array($d['redirect_uris'] ?? null) ? array_filter($d['redirect_uris'], 'is_string') : [];
+
+// On ne garde que les adresses connues ; elles doivent toutes être du même service
+$retours = array_values(array_filter($demandes, fn($r) => service_du_retour($r) !== null));
+$codes = array_unique(array_map('service_du_retour', $retours));
+if (count($codes) !== 1) {
+    erreur_oauth('invalid_redirect_uri', 'MiamMiam n\'accepte que Claude et Mistral.');
 }
+$service = services_ia()[reset($codes)];
+
+// Certains services exigent un « secret client ». Il ne protège rien (voir client_recu) :
+// on en donne un seulement pour qu'ils acceptent la réponse. Sans précision, la norme
+// suppose la méthode client_secret_basic.
+$methode = $d['token_endpoint_auth_method'] ?? 'client_secret_basic';
+$secret = $service['secret'] && in_array($methode, ['client_secret_basic', 'client_secret_post'], true);
+
 repondre_json([
-    'client_id'                  => MM_CLIENT_CLAUDE,
+    'client_id'                  => $service['client'],
     'client_id_issued_at'        => time(),
-    'client_name'                => 'Claude',
-    'redirect_uris'              => array_values($retours),
+    'client_name'                => $service['nom'],
+    'redirect_uris'              => $retours,
     'grant_types'                => ['authorization_code', 'refresh_token'],
     'response_types'             => ['code'],
-    'token_endpoint_auth_method' => 'none',
+    'token_endpoint_auth_method' => $secret ? $methode : 'none',
     'scope'                      => MM_PORTEE,
-], 201);
+] + ($secret ? ['client_secret' => bin2hex(random_bytes(24)), 'client_secret_expires_at' => 0] : []), 201);

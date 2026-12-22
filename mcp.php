@@ -1,6 +1,6 @@
 <?php
 /*
- * Connecteur Claude : l'adresse à ajouter dans Claude (protocole MCP, « Streamable HTTP »).
+ * Connecteur IA : l'adresse à ajouter dans Claude ou Mistral (protocole MCP, « Streamable HTTP »).
  * Chaque appel est un message JSON-RPC envoyé en POST, avec le jeton du membre.
  * L'autorisation est dans inc/oauth.php, les outils dans inc/connecteur.php.
  */
@@ -20,7 +20,7 @@ function erreur_rpc(mixed $id, int $code, string $message, int $http = 200): nev
 
 // Un navigateur ne doit pas pouvoir appeler le connecteur depuis un autre site
 $origine = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-if ($origine !== '' && !in_array($origine, ['https://claude.ai', 'https://claude.com'], true)) {
+if ($origine !== '' && !in_array($origine, array_merge(...array_column(services_ia(), 'origines')), true)) {
     erreur_rpc(null, -32600, 'Origine refusée.', 403);
 }
 
