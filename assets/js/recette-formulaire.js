@@ -12,6 +12,8 @@
   const boutonColler = document.getElementById('coller-photo');
   const MAX = 2000; // côté le plus long, en pixels
   const MAX_PHOTOS = 10;
+  // Téléphone ou tablette : écran tactile sans souris ni pavé tactile
+  const tactile = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
 
   const estImage = (f) => /^image\//i.test(f.type) || /\.(jpe?g|png|webp|gif|hei[cf])$/i.test(f.name || '');
   const versFichier = (canvas, nom) => new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.88))
@@ -41,6 +43,18 @@
     const nouvelles = []; // { fichier, url, remplace: tuile d'une photo existante rognée }
     let principale = null; // la nouvelle photo choisie comme principale, s'il y en a une
     const ajout = champ.closest('.photo--ajouter');
+    // Sur téléphone : deux tuiles, « Prendre une photo » (appareil) et « Choisir dans la galerie »
+    const appareil = document.getElementById('champ-appareil');
+    if (tactile && appareil) {
+      document.getElementById('ajouter-titre').textContent = 'Choisir dans la galerie';
+      document.getElementById('ajouter-icone').hidden = false;
+      document.getElementById('ajouter-icone-pc').hidden = true;
+      appareil.addEventListener('change', () => {
+        const pris = Array.from(appareil.files || []);
+        appareil.value = '';
+        if (pris.length) ajouter(pris, 'appareil');
+      });
+    }
 
     const anciennesGardees = () => Array.from(zone.querySelectorAll('.photo:not(.photo--nouvelle):not(.photo--ajouter)'))
       .filter((t) => !t.hidden && !(t.querySelector('[name="photo_suppr[]"]') || {}).checked
@@ -93,6 +107,7 @@
       info.textContent = nb + (nb > 1 ? ' nouvelles photos seront ajoutées' : ' nouvelle photo sera ajoutée') + ' en enregistrant.';
       const plein = anciennesGardees() + nb >= MAX_PHOTOS;
       ajout.hidden = plein;
+      if (appareil) appareil.closest('.photo').hidden = plein || !tactile;
       if (boutonColler) boutonColler.hidden = plein || !boutonColler.dataset.possible;
       champ.dispatchEvent(new Event('input', { bubbles: true })); // formulaire modifié
     };
@@ -185,7 +200,6 @@
     // Coller une photo (ordinateur seulement : sur téléphone, Android refuse de coller une
     // image dans une page web, la tuile y est donc cachée et « Ajouter des photos » suffit).
     // La tuile contient une zone éditable pour Ctrl+V ; un clic lit aussi le presse-papier.
-    const tactile = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
     const PAS_DE_PHOTO = 'Le presse-papier ne contient pas de photo. Copie d\'abord une image (clic droit sur l\'image, puis « Copier l\'image »), et recommence.';
     const collage = document.getElementById('zone-collage');
     const vider = () => { if (collage) collage.replaceChildren(); };

@@ -320,9 +320,14 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
             </div>
           <?php endif; ?>
           <label class="photo photo--ajouter">
-            <img src="assets/icones/couleur/appareil-photo.svg" alt="" width="40" height="40">
-            <span>Ajouter des photos</span>
+            <img src="assets/icones/couleur/galerie.svg" alt="" width="40" height="40" id="ajouter-icone" hidden><img src="assets/icones/couleur/appareil-photo.svg" alt="" width="40" height="40" id="ajouter-icone-pc">
+            <span id="ajouter-titre">Ajouter des photos</span>
             <input type="file" name="photos[]" accept="image/*" multiple id="champ-photos">
+          </label>
+          <label class="photo photo--ajouter" id="prendre-photo" hidden>
+            <img src="assets/icones/couleur/appareil-photo.svg" alt="" width="40" height="40">
+            <span>Prendre une photo</span>
+            <input type="file" accept="image/*" capture="environment" id="champ-appareil">
           </label>
           <div class="photo photo--ajouter photo--coller" id="coller-photo" hidden>
             <img src="assets/icones/couleur/presse-papiers.svg" alt="" width="40" height="40">
