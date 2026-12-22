@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-const MM_VERSION = '0.7.5';
+const MM_VERSION = '0.8.0';
 
 date_default_timezone_set('Europe/Paris');
 
