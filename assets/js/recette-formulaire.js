@@ -36,6 +36,8 @@
     return !r || (r.size >= fichier.size && fichier.type === 'image/jpeg') ? fichier : r;
   };
 
+  window.mmReduirePhoto = reduire; // aussi utilisé par photo-page.js
+
   const alerter = (texte) => { if (alerte) { alerte.textContent = texte; alerte.hidden = !texte; } };
 
   if (champ && zone && window.DataTransfer && window.createImageBitmap) {
@@ -95,7 +97,11 @@
           const note = document.createElement('span');
           note.className = 'photo__note';
           note.textContent = 'Remplace la photo d\'origine';
-          bloc.append(note);
+          const origine = document.createElement('input');
+          origine.type = 'hidden';
+          origine.name = 'photo_remplace[' + i + ']';
+          origine.value = n.remplace.querySelector('[name="photo_suppr[]"]').value;
+          bloc.append(note, origine);
         }
         zone.insertBefore(bloc, ajout);
       });

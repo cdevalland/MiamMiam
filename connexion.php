@@ -85,7 +85,7 @@ debut_page(['titre' => 'Connexion', 'retour' => './']);
       <p class="petit">Tu peux cliquer sur le lien, ou taper le code ici. Sur iPhone, si tu utilises
         l'icône MiamMiam de l'écran d'accueil, tape plutôt le code.</p>
       <?php if (retour_attendu()): ?>
-        <?= encadre('Tu es en train de relier Claude à MiamMiam : tape le code ici, dans cette fenêtre, plutôt que d\'ouvrir le lien du mail.') ?>
+        <?= encadre('Tape le code ici, dans cette fenêtre, plutôt que d\'ouvrir le lien du mail : tu retrouveras ensuite la page demandée.') ?>
       <?php endif; ?>
 
       <?php if ($mailTest): ?>

@@ -8,6 +8,12 @@ declare(strict_types=1);
 
 const MM_MAX_PHOTOS = 10;
 
+/**
+ * Photo de la page (livre, feuille manuscrite) d'où vient la recette : rangée après les photos
+ * du plat, à partir de ce numéro d'ordre. Elle n'est principale que s'il n'y a pas de photo du plat.
+ */
+const MM_ORDRE_PAGE = 900;
+
 /* ------------------------------------------------------------------ */
 /* Droits                                                              */
 /* ------------------------------------------------------------------ */
@@ -331,7 +337,7 @@ function recette_charger(int $id, array $moi): ?array
     $st->execute([$id]);
     $r['libelles'] = $st->fetchAll();
 
-    $st = bdd()->prepare('SELECT id, fichier, largeur, hauteur, principale FROM ' . table('photos') . ' WHERE recette_id = ? ORDER BY principale DESC, ordre, id');
+    $st = bdd()->prepare('SELECT id, fichier, largeur, hauteur, principale, ordre FROM ' . table('photos') . ' WHERE recette_id = ? ORDER BY principale DESC, ordre, id');
     $st->execute([$id]);
     $r['photos'] = $st->fetchAll();
 
@@ -556,7 +562,8 @@ function recette_copier(array $r, array $moi): int
         foreach ($r['photos'] as $k => $ph) {
             $nouveau = bin2hex(random_bytes(12));
             if (@copy("$d/{$ph['fichier']}.webp", "$d/$nouveau.webp") && @copy("$d/{$ph['fichier']}-v.webp", "$d/$nouveau-v.webp")) {
-                $insP->execute([$id, $nouveau, $ph['largeur'], $ph['hauteur'], $ph['principale'], $k, maintenant()]);
+                $insP->execute([$id, $nouveau, $ph['largeur'], $ph['hauteur'], $ph['principale'],
+                    (int) $ph['ordre'] >= MM_ORDRE_PAGE ? (int) $ph['ordre'] : $k, maintenant()]);
             }
         }
         $db->commit();

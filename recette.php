@@ -69,6 +69,7 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
 <main class="page fiche">
   <?php if (isset($_GET['enregistree'])): ?><?= encadre('Recette enregistrée.') ?><?php endif; ?>
   <?php if (isset($_GET['copiee'])): ?><?= encadre('Copiée dans tes recettes : tu peux maintenant l\'adapter à ta façon.') ?><?php endif; ?>
+  <?php if (isset($_GET['page'])): ?><?= encadre('La photo de la page est dans la recette.') ?><?php endif; ?>
   <?php if (!empty($_GET['photos'])): ?><?= encadre((string) $_GET['photos'], 'erreur') ?><?php endif; ?>
 
   <div class="fiche__barre">

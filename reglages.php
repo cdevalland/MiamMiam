@@ -109,7 +109,8 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
           <li>Valide, puis touche « Autoriser Claude » quand MiamMiam te le demande.</li>
         </ol>
         <p class="petit">Le connecteur marche ensuite aussi dans l'application Claude du téléphone. Envoie une photo de la page
-          et écris par exemple : « Crée cette recette dans MiamMiam, source IG Bas ». Dans une discussion,
+          et écris par exemple : « Crée cette recette dans MiamMiam, source IG Bas ». Claude te donne ensuite un lien pour
+          garder la photo de la page dans la recette. Dans une discussion,
           le bouton « + » permet de vérifier que MiamMiam est activé.</p>
       </details>
     <?php endif; ?>

@@ -273,3 +273,4 @@ la partie correspondante existera.
 | 22/12/2026 | Téléphone : la tuile « Choisir dans la galerie » devient « Ajouter une photo ». Rien à faire sur le serveur. |
 | 22/12/2026 | Étape 5 de la base : groupe de libellés « Cuisson » (Four, Cocotte, Basse température, Vapeur ; plusieurs choix, éteint par défaut dans le filtre). **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 22/12/2026 | Étape 6 de la base : groupe « Cuisson » placé juste après « Source » (avant « Régime »). **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
+| 22/12/2026 | Photo de la page (livre ou manuscrit) gardée dans la recette : page `photo-page.php`, dont Claude donne le lien après avoir créé la recette. Rien à faire sur le serveur. |
