@@ -66,7 +66,7 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
     }
 }
 
-debut_page(['titre' => 'Photo de la page', 'retour' => 'recette.php?id=' . $id]);
+debut_page(['titre' => 'Photo', 'onglet' => 'Photo de la page', 'retour' => 'recette.php?id=' . $id]);
 ?>
 <main class="page page--etroite">
   <div class="carte-blanche">
