@@ -1,4 +1,4 @@
-// MiamMiam — formulaire d'une recette
+// MiamMiam — formulaire d'une recette (les photos et l'alerte de sortie servent aussi au formulaire d'un vin)
 // - photos : choisies, collées depuis le presse-papier ou rognées, elles sont réduites
 //   dans le navigateur avant l'envoi (plus rapide, et le serveur OVH refuse les fichiers
 //   trop lourds), avec un aperçu ;
@@ -11,7 +11,7 @@
   const alerte = document.getElementById('photos-alerte');
   const boutonColler = document.getElementById('coller-photo');
   const MAX = 2000; // côté le plus long, en pixels
-  const MAX_PHOTOS = 10;
+  const MAX_PHOTOS = Number(champ && champ.dataset.max) || 10;
   // Téléphone ou tablette : écran tactile sans souris ni pavé tactile
   const tactile = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
 
@@ -132,7 +132,7 @@
         nouvelles.push({ fichier: r, url: URL.createObjectURL(r), origine });
       }
       afficher();
-      if (refusees) alerter('Une recette garde ' + MAX_PHOTOS + ' photos au plus : ' + refusees + (refusees > 1 ? ' photos n\'ont pas été ajoutées.' : ' photo n\'a pas été ajoutée.'));
+      if (refusees) alerter('Pas plus de ' + MAX_PHOTOS + ' photos : ' + refusees + (refusees > 1 ? ' photos n\'ont pas été ajoutées.' : ' photo n\'a pas été ajoutée.'));
       return true;
     };
 
@@ -494,7 +494,7 @@
   }
 
   // Éviter de perdre un formulaire rempli en quittant la page par erreur
-  const form = document.getElementById('form-recette');
+  const form = document.querySelector('.form-recette');
   if (form) {
     let modifie = false;
     form.addEventListener('input', () => { modifie = true; });

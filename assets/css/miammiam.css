@@ -941,3 +941,109 @@ button.ingredient { display: flex; gap: 10px; align-items: flex-start; width: 10
   .planning__mini span { display: none; }
   .planning__mini img { width: 26px; height: 26px; }
 }
+
+/* ---------- Cave ---------- */
+
+.bouteille { display: block; width: auto; }
+button.bouton-flottant { border: 0; cursor: pointer; }
+.grille-vins { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.tuile-vin .tuile-recette__img { height: 158px; align-items: flex-end; flex: none; }
+.tuile-vin .bouteille { height: 146px; }
+.tuile-vin--epuise { opacity: .65; }
+.tuile-vin__nb { position: absolute; top: 10px; right: 10px; background: var(--encre); color: #fff; border-radius: 999px; padding: 3px 11px; font-size: 15px; font-weight: 600; }
+.tuile-vin .tuile-recette__texte { flex: 1; overflow-wrap: anywhere; }
+.tuile-vin .tuile-recette__libs { margin-top: auto; padding-top: 6px; }
+.tuile-vin__cuvee { font-size: 15px; }
+.lib--vin { font-size: 14px; color: #5a463b; font-weight: 500; }
+.lib--grand { font-size: 16px; color: #5a463b; font-weight: 500; overflow-wrap: anywhere; }
+.lib--arome { background: #f6e6f4; }
+.coeur { color: #c22b45; }
+@media (max-width: 640px) {
+  .grille-vins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tuile-vin .tuile-recette__img { height: 128px; }
+  .tuile-vin .bouteille { height: 118px; }
+}
+.grille-vins.grille-recettes--liste .tuile-vin { padding-right: 84px; }
+.grille-vins.grille-recettes--liste .tuile-recette__img { width: 70px; height: 84px; }
+.grille-vins.grille-recettes--liste .bouteille { height: 76px; }
+.grille-vins.grille-recettes--liste .tuile-vin__nb { top: 50%; transform: translateY(-50%); }
+.bulle--vin { background: #f6e6f4; border-color: #9a3b8c; box-shadow: 0 3px 0 #e0bfdb; }
+.puce--vin { background: #f6e6f4; border-color: #9a3b8c; }
+.pastille-vin { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #0003; flex: none; }
+.filtre-groupe__tete--vin { min-height: 44px; }
+.filtre-groupe__tete--vin h3 { margin: 0 auto 0 0; font-size: 19px; }
+.filtre-vin__fin { padding-top: 16px; }
+.fenetre__pied--ligne { flex-direction: row; align-items: center; }
+.fenetre__pied--ligne .gros-bouton { flex: 1; }
+.choix-ajout { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 18px; border: 0; border-radius: 24px; background: var(--carte); box-shadow: 0 5px 0 var(--trait); color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.choix-ajout strong { display: flex; align-items: center; gap: 9px; font-size: 20px; }
+.choix-ajout--bientot { background: #f8f4f1; color: var(--doux); }
+
+/* Fiche d'un vin */
+.vin__tete { display: flex; gap: 26px; align-items: flex-start; }
+.vin__image { position: relative; width: 230px; height: 310px; flex: none; border-radius: 28px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.vin__image .bouteille { height: 284px; }
+.vin__image .photo-pleine { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+.vin__photo { position: absolute; right: 10px; top: 10px; min-height: 44px; padding: 0 12px; background: #fff; }
+.vin__autres { display: flex; gap: 8px; margin-top: 8px; }
+.vin__autres img { width: 71px; height: 71px; object-fit: cover; border-radius: 14px; cursor: zoom-in; }
+.vin__infos { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.vin__infos h1 { margin: 0; font-size: clamp(28px, 5vw, 40px); overflow-wrap: anywhere; }
+.vin__cuvee { margin: 4px 0 0; font-size: 21px; font-weight: 500; }
+.vin__app { margin: 4px 0 0; font-size: 19px; color: var(--doux); }
+.vin__stock { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin: 0; }
+.vin__stock strong { font-size: 24px; }
+.vin__actions { display: flex; flex-wrap: wrap; gap: 14px 12px; }
+.gros-bouton[hidden], .avis-sortie[hidden], .lib[hidden], .mini[hidden] { display: none; }
+.gros-bouton--vert { background: #e3f6ec; color: var(--encre); box-shadow: 0 5px 0 #b3dfc6; }
+@media (max-width: 640px) {
+  .vin__tete { flex-direction: column; align-items: stretch; gap: 16px; }
+  .vin__image { width: 100%; height: 160px; }
+  .vin__image .bouteille { height: 146px; }
+  .vin__image:has(.photo-pleine) { height: 300px; }
+  .vin__actions .gros-bouton { flex: 1 1 100%; }
+}
+.deux-colonnes--egales { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 860px) { .deux-colonnes--egales { grid-template-columns: minmax(0, 1fr); } }
+.colonne { display: flex; flex-direction: column; gap: 20px; }
+.carte-vin { display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 20px; margin-bottom: 0; }
+.carte-vin > p, .carte-vin h3 { margin: 0; }
+.carte-vin__tete { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.carte-vin__tete h2 { margin: 0 auto 0 0; }
+.carte-vin form { display: grid; gap: 8px; justify-items: start; }
+.carte-vin form .champ, .carte-vin form textarea { width: 100%; }
+.vin__avis { padding-top: 10px; border-top: 1px dashed #ecd5c8; }
+.garde { position: relative; height: 16px; margin: 30px 6px 0; border-radius: 999px; background: var(--trait); }
+.garde__zone { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: #3aa66a; }
+.garde__an { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; border-radius: 4px; background: var(--encre); }
+.garde__txt { position: absolute; bottom: 24px; transform: translateX(-50%); font-size: 14px; font-weight: 600; }
+#gout { display: grid; gap: 14px; }
+#gout:empty { display: none; }
+.gout__cotes { display: flex; justify-content: space-between; font-weight: 500; margin-bottom: 5px; }
+.gout__barre { position: relative; height: 16px; border-radius: 999px; background: var(--trait); }
+.gout__barre i { position: absolute; top: -2px; width: 44px; height: 20px; border-radius: 999px; background: #9a3b8c; }
+.gout input { width: 100%; height: 40px; margin: 0; accent-color: #9a3b8c; }
+.descriptif { display: grid; gap: 4px; }
+.descriptif h3 { font-size: 17px; }
+.descriptif p { margin: 0; }
+.descriptif__texte { white-space: pre-line; }
+.descriptif__source:not(:empty) { margin-right: 8px; }
+.vin__prix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.vin__prix div { display: flex; flex-direction: column; justify-content: space-between; background: #fff; border: 2px solid var(--trait); border-radius: 16px; padding: 10px 14px; }
+.vin__prix strong { font-size: 21px; }
+.mouvement { border-bottom: 1px dashed #ecd5c8; }
+.mouvement summary { display: flex; gap: 10px; align-items: baseline; padding: 9px 0; list-style: none; cursor: pointer; }
+.mouvement summary::-webkit-details-marker { display: none; }
+.mouvement summary > span:first-of-type { flex: 1; overflow-wrap: anywhere; }
+.mouvement summary .petit { white-space: nowrap; }
+.mouvement p { margin: 0 0 6px 44px; }
+.mouvement__plus, .mouvement__moins { min-width: 34px; color: #23784a; }
+.mouvement__moins { color: var(--tomate-ombre); }
+.fenetre__rappel { margin: 0; }
+.combien { display: flex; align-items: center; gap: 14px; }
+.combien > span { font-weight: 600; margin-right: auto; }
+.combien output { font-size: 24px; font-weight: 700; min-width: 34px; text-align: center; }
+.combien .fermer:disabled { opacity: .4; cursor: default; }
+.avis-sortie { display: grid; gap: 4px; padding: 16px 18px; border-radius: 24px; background: var(--carte); }
+.champ input[type=date] { font: inherit; font-weight: 400; color: inherit; width: 100%; min-height: 50px; padding: 10px 16px; border: 2px solid var(--trait); border-radius: 16px; background: #fff; }
+.rangee--deux { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }

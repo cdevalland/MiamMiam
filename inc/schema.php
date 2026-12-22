@@ -387,6 +387,100 @@ function etapes_schema(): array
                      WHERE g.recette IS NULL ORDER BY g.cree_le DESC",
             ],
         ],
+
+        10 => [
+            'titre' => 'Cave à vin',
+            'sql'   => [
+                // Une fiche = une cuvée et un millésime. La cave appartient au foyer.
+                // Goût : de 0 à 100 (léger → puissant, souple → tannique, sec → moelleux, peu acide → acide).
+                "CREATE TABLE IF NOT EXISTS {p}vins (
+                    id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    foyer_id      INT UNSIGNED NOT NULL,
+                    couleur       VARCHAR(10) NOT NULL,
+                    domaine       VARCHAR(120) NOT NULL DEFAULT '',
+                    cuvee         VARCHAR(120) NOT NULL DEFAULT '',
+                    appellation   VARCHAR(100) NOT NULL DEFAULT '',
+                    region        VARCHAR(60) NOT NULL DEFAULT '',
+                    pays          VARCHAR(60) NOT NULL DEFAULT '',
+                    millesime     SMALLINT UNSIGNED NULL,
+                    cepages       VARCHAR(250) NOT NULL DEFAULT '',
+                    degre         DECIMAL(3,1) NULL,
+                    contenance    DECIMAL(5,1) NOT NULL DEFAULT 75,
+                    boire_de      SMALLINT UNSIGNED NULL,
+                    boire_a       SMALLINT UNSIGNED NULL,
+                    puissance     TINYINT UNSIGNED NULL,
+                    tanins        TINYINT UNSIGNED NULL,
+                    sucre         TINYINT UNSIGNED NULL,
+                    acidite       TINYINT UNSIGNED NULL,
+                    gout_source   VARCHAR(120) NOT NULL DEFAULT '',
+                    aromes        VARCHAR(400) NOT NULL DEFAULT '',
+                    plats         VARCHAR(400) NOT NULL DEFAULT '',
+                    prix_estime   DECIMAL(8,2) NULL,
+                    estime_le     DATE NULL,
+                    estime_source VARCHAR(500) NOT NULL DEFAULT '',
+                    auteur_id     INT UNSIGNED NULL,
+                    cree_le       DATETIME NOT NULL,
+                    modifie_le    DATETIME NOT NULL,
+                    KEY foyer (foyer_id),
+                    CONSTRAINT {p}vi_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}vi_auteur FOREIGN KEY (auteur_id) REFERENCES {p}utilisateurs (id) ON DELETE SET NULL
+                ) $moteur",
+
+                "CREATE TABLE IF NOT EXISTS {p}vins_photos (
+                    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    vin_id     INT UNSIGNED NOT NULL,
+                    fichier    CHAR(24) NOT NULL,
+                    largeur    SMALLINT UNSIGNED NOT NULL,
+                    hauteur    SMALLINT UNSIGNED NOT NULL,
+                    principale TINYINT(1) NOT NULL DEFAULT 0,
+                    cree_le    DATETIME NOT NULL,
+                    KEY vin (vin_id),
+                    CONSTRAINT {p}vp_vin FOREIGN KEY (vin_id) REFERENCES {p}vins (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Note, favori et commentaire : propres à chaque membre
+                "CREATE TABLE IF NOT EXISTS {p}vins_avis (
+                    vin_id         INT UNSIGNED NOT NULL,
+                    utilisateur_id INT UNSIGNED NOT NULL,
+                    note           TINYINT UNSIGNED NULL,
+                    favori         TINYINT(1) NOT NULL DEFAULT 0,
+                    commentaire    VARCHAR(2000) NOT NULL DEFAULT '',
+                    modifie_le     DATETIME NOT NULL,
+                    PRIMARY KEY (vin_id, utilisateur_id),
+                    CONSTRAINT {p}va_vin FOREIGN KEY (vin_id) REFERENCES {p}vins (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}va_utilisateur FOREIGN KEY (utilisateur_id) REFERENCES {p}utilisateurs (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Entrées (prix d'une bouteille, vendeur) et sorties (raison : bue, offerte, cassee).
+                // Le stock d'un vin est la différence entre les deux : il n'est écrit nulle part ailleurs.
+                "CREATE TABLE IF NOT EXISTS {p}vins_mouvements (
+                    id        INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    vin_id    INT UNSIGNED NOT NULL,
+                    sens      ENUM('entree','sortie') NOT NULL,
+                    nombre    SMALLINT UNSIGNED NOT NULL,
+                    jour      DATE NOT NULL,
+                    prix      DECIMAL(8,2) NULL,
+                    vendeur   VARCHAR(120) NOT NULL DEFAULT '',
+                    raison    VARCHAR(10) NOT NULL DEFAULT '',
+                    auteur_id INT UNSIGNED NULL,
+                    cree_le   DATETIME NOT NULL,
+                    KEY vin (vin_id, jour),
+                    CONSTRAINT {p}vm_vin FOREIGN KEY (vin_id) REFERENCES {p}vins (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}vm_auteur FOREIGN KEY (auteur_id) REFERENCES {p}utilisateurs (id) ON DELETE SET NULL
+                ) $moteur",
+
+                // Descriptifs d'une région ou d'une appellation, communs à tous les vins qui la portent
+                "CREATE TABLE IF NOT EXISTS {p}vins_textes (
+                    foyer_id INT UNSIGNED NOT NULL,
+                    genre    ENUM('region','appellation') NOT NULL,
+                    nom      VARCHAR(100) NOT NULL,
+                    texte    TEXT NOT NULL,
+                    source   VARCHAR(120) NOT NULL DEFAULT '',
+                    PRIMARY KEY (foyer_id, genre, nom),
+                    CONSTRAINT {p}vt_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE
+                ) $moteur",
+            ],
+        ],
     ];
 }
 

@@ -201,6 +201,9 @@ départ avec Type de plat, Source, Régime, Saison, Occasion), `mm_recettes`,
 `mm_recettes_libelles`, `mm_ingredients` (lignes d'ingrédients analysées), `mm_photos`,
 `mm_notes` (une note par membre), `mm_cuisinees` (« je l'ai faite »), `mm_liens` (recettes liées).
 
+Tables créées par l'étape 10 : `mm_vins` (fiches de la cave du foyer), `mm_vins_photos`, `mm_vins_avis` (note, favori et
+commentaire de chaque membre), `mm_vins_mouvements` (entrées et sorties), `mm_vins_textes` (descriptifs des régions et appellations).
+
 Table créée par l'étape 9 : `mm_courses_habitues` (produits habituels du foyer).
 
 Tables créées par l'étape 7 : `mm_foyers`, `mm_foyers_membres`, `mm_courses_listes`, `mm_courses_lignes`,
@@ -284,3 +287,4 @@ la partie correspondante existera.
 | 22/12/2026 | Étape 8 de la base : planification des repas (tables `mm_planning_repas` et `mm_planning_plats`, réglages dans `mm_foyers`), page `planification.php`, bouton « Planifier » sur la fiche recette. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 22/12/2026 | Étape 9 de la base : produits habituels dans les courses (table `mm_courses_habitues`), rayon « Conserves ». **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 22/12/2026 | Courses : le nom d'un article se change dans sa fenêtre « ··· ». Rien à faire sur le serveur. |
+| 22/12/2026 | Étape 10 de la base : cave à vin du foyer (tables `mm_vins`, `mm_vins_photos`, `mm_vins_avis`, `mm_vins_mouvements`, `mm_vins_textes`), pages `cave.php`, `vin.php` et `vin-modifier.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
