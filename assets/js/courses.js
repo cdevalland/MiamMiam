@@ -36,6 +36,14 @@
     else if (x.p) E.habitues.push({ n: x.n, q: x.q, u: x.u, f: 1 });
     else if (h && --h.f < 1) E.habitues.splice(E.habitues.indexOf(h), 1);
   };
+  // Voir habitue_renommer
+  const renommerHabituel = (E, ancien, nouveau) => {
+    const trouver = (n) => E.habitues.find((y) => C.norm(y.n) === C.norm(n));
+    const de = trouver(ancien);
+    const vers = trouver(nouveau);
+    if (!de) return;
+    if (vers && vers !== de) { vers.f += de.f; E.habitues.splice(E.habitues.indexOf(de), 1); } else de.n = nouveau;
+  };
   // Mêmes effets que courses_changement() dans inc/courses.php
   const appliquer = (E, c) => {
     const vise = new Set(c.ids || []);
@@ -50,6 +58,11 @@
         if (!vise.has(x.id) || x.p === c.p) return;
         x.p = c.p;
         if (!x.r) retenir(E, x);
+      }); return;
+      case 'renommer': E.lignes.forEach((x) => {
+        if (!vise.has(x.id)) return;
+        if (c.h && !x.r) renommerHabituel(E, x.n, c.n);
+        x.n = c.n;
       }); return;
       case 'oublier': E.habitues = E.habitues.filter((h) => !c.noms.includes(h.n)); return;
       case 'quantite': E.lignes.forEach((x) => { if (vise.has(x.id)) x.q = c.q; }); return;
@@ -315,9 +328,37 @@
     if (!g) return;
     let f = null;
     const faire = (...cs) => { changer(...cs); g = trouver(); if (g) f.maj(corps()); else C.fermer(); };
+    // Le nom s'enregistre avec le bouton, la touche Entrée ou en quittant le champ
+    const champ = el('input', { type: 'text', maxlength: 250, 'aria-label': 'Nom de l\'article', autocomplete: 'off', enterkeyhint: 'done', 'data-f': 'nom', onchange: () => renommer() });
+    champ.value = g.n;
+    const formNom = el('form', { class: 'courses-fen__nom', onsubmit: (e) => { e.preventDefault(); renommer(); champ.blur(); } },
+      champ, el('button', { type: 'submit', class: 'pilule' }, 'Renommer'));
+    const renommer = () => {
+      const n = C.majuscule(champ.value.trim());
+      champ.value = n || g.n;
+      if (!n || n === g.n) return;
+      const avant = g;
+      const nk = cle(n);
+      const autre = nk !== k && regrouper(deLaListe(false)).some((x) => x.cle === nk);
+      const h = !E.habitues.some((x) => cle(x.n) === nk && nk !== k); // sinon « Annuler » ne saurait plus les séparer
+      const cs = [{ quoi: 'renommer', ids: ids(g), n, h: true }];
+      // Le rayon choisi à la main suit le nouveau nom ; un nom inconnu garde son rayon
+      if (nk !== k && !E.memoire[nk] && (E.memoire[k] || C.deviner(n) === 'autre') && g.rayon !== C.deviner(n)) cs.push({ quoi: 'rayon', article: nk, rayon: g.rayon });
+      changer(...cs);
+      k = nk;
+      g = trouver();
+      if (g) champ.value = g.n; // regroupé : c'est le nom déjà dans la liste qui reste affiché
+      // Un peu plus tard, pour ne pas remplacer un bouton pendant qu'on appuie dessus
+      setTimeout(() => { if (f.ouverte() && g) f.maj(corps()); }, 300);
+      dire(autre ? 'Regroupé avec « ' + g.n + ' », déjà dans la liste.' : avant.n + ' devient ' + n + '.', { nom: 'Annuler', faire: () => {
+        if (f.ouverte()) C.fermer();
+        changer(...Array.from(new Set(avant.lignes.map((x) => x.n))).map((nom) => ({ quoi: 'renommer', ids: avant.lignes.filter((x) => x.n === nom).map((x) => x.id), n: nom, h })));
+      } });
+    };
     const corps = () => {
       const maison = C.estMaison(g.n, E.maison);
       return [
+        el('div', {}, el('strong', { class: 'courses-fen__titre' }, 'Nom'), formNom),
         el('div', {}, el('strong', { class: 'courses-fen__titre' }, 'Quantités'), g.lignes.map((x) => {
           const b = x.q == null ? { q: 1, u: '' } : C.enBase(x.q, x.u);
           const pas = b.u === 'g' ? 50 : b.u === 'ml' ? (b.q >= 1000 ? 500 : 100) : 1;
@@ -345,7 +386,7 @@
           } }, 'Supprimer de la liste')),
       ];
     };
-    f = C.fenetre(g.n, corps());
+    f = C.fenetre('Modifier l\'article', corps());
   };
 
   /* ---------- Depuis une recette ---------- */

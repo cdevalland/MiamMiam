@@ -283,3 +283,4 @@ la partie correspondante existera.
 | 22/12/2026 | Étape 7 de la base : listes de courses et foyers (tables `mm_foyers`, `mm_foyers_membres`, `mm_courses_listes`, `mm_courses_lignes`, `mm_courses_rayons`), page `courses.php`, bloc « Mon foyer » dans Réglages. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 22/12/2026 | Étape 8 de la base : planification des repas (tables `mm_planning_repas` et `mm_planning_plats`, réglages dans `mm_foyers`), page `planification.php`, bouton « Planifier » sur la fiche recette. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 22/12/2026 | Étape 9 de la base : produits habituels dans les courses (table `mm_courses_habitues`), rayon « Conserves ». **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
+| 22/12/2026 | Courses : le nom d'un article se change dans sa fenêtre « ··· ». Rien à faire sur le serveur. |
