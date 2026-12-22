@@ -290,6 +290,20 @@ function courses_changement(array $c, array $moi, int $f): void
             }
             return;
 
+        case 'renommer': // ids, n (nouveau nom), h : le produit habituel change de nom aussi
+            $nom = $texte('n', 250);
+            if ($ids && $nom !== '') {
+                if (!empty($c['h'])) {
+                    $st = bdd()->prepare("SELECT DISTINCT nom FROM $tG WHERE uid IN ($marques) AND $ici AND recette IS NULL");
+                    $st->execute([...$ids, $f]);
+                    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $ancien) {
+                        habitue_renommer($ancien, $nom, $f);
+                    }
+                }
+                bdd()->prepare("UPDATE $tG SET nom = ? WHERE uid IN ($marques) AND $ici")->execute([$nom, ...$ids, $f]);
+            }
+            return;
+
         case 'oublier': // noms : retirer des produits déjà achetés
             $noms = array_slice(array_values(array_filter(is_array($c['noms'] ?? null) ? $c['noms'] : [], 'is_string')), 0, 50);
             foreach ($noms as $nom) {
@@ -368,6 +382,26 @@ function courses_retenir(array $ids, bool $pris, int $f): void
     foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $nom) {
         bdd()->prepare("UPDATE $tH SET fois = fois - 1 WHERE foyer_id = ? AND nom = ? AND fois > 0")->execute([$f, $nom]);
         bdd()->prepare("DELETE FROM $tH WHERE foyer_id = ? AND nom = ? AND fois = 0")->execute([$f, $nom]);
+    }
+}
+
+/** Change le nom d'un produit habituel. Si le nouveau nom y est déjà, les deux n'en font plus qu'un. */
+function habitue_renommer(string $ancien, string $nouveau, int $f): void
+{
+    $tH = table('courses_habitues');
+    $st = bdd()->prepare("SELECT nom, fois FROM $tH WHERE foyer_id = ? AND nom = ?");
+    $st->execute([$f, $ancien]);
+    $de = $st->fetch();
+    $st->execute([$f, $nouveau]);
+    $vers = $st->fetch();
+    if (!$de) {
+        return;
+    }
+    if ($vers && $vers['nom'] !== $de['nom']) {
+        bdd()->prepare("DELETE FROM $tH WHERE foyer_id = ? AND nom = ?")->execute([$f, $ancien]);
+        bdd()->prepare("UPDATE $tH SET fois = fois + ? WHERE foyer_id = ? AND nom = ?")->execute([$de['fois'], $f, $nouveau]);
+    } else {
+        bdd()->prepare("UPDATE $tH SET nom = ? WHERE foyer_id = ? AND nom = ?")->execute([$nouveau, $f, $ancien]);
     }
 }
 

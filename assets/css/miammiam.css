@@ -812,6 +812,8 @@ button.ingredient { display: flex; gap: 10px; align-items: flex-start; width: 10
 .courses__suggestions { flex-basis: 100%; }
 .courses__suggestions[hidden] { display: none; }
 .bulle--la { border-style: dashed; opacity: .75; cursor: default; }
+.courses-fen__nom { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.courses-fen__nom input { flex: 1 1 180px; min-width: 0; min-height: 48px; padding: 0 14px; border: 2px solid var(--trait); border-radius: 16px; background: #fff; font: inherit; color: inherit; }
 .courses-fen__resultats { display: flex; flex-direction: column; gap: 16px; }
 .courses-fen__rayon { display: flex; align-items: center; gap: 8px; }
 
