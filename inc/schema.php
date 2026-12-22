@@ -327,6 +327,42 @@ function etapes_schema(): array
                 ) $moteur",
             ],
         ],
+
+        8 => [
+            'titre' => 'Planification des repas',
+            'sql'   => [
+                // Un repas = une case du planning (un jour et un moment : matin, midi, gouter, soir)
+                "CREATE TABLE IF NOT EXISTS {p}planning_repas (
+                    uid      CHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+                    foyer_id INT UNSIGNED NOT NULL,
+                    jour     DATE NOT NULL,
+                    moment   VARCHAR(10) NOT NULL,
+                    pers     TINYINT UNSIGNED NOT NULL,
+                    note     VARCHAR(200) NOT NULL DEFAULT '',
+                    KEY foyer (foyer_id, jour),
+                    CONSTRAINT {p}pr_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // « texte » : ce qu'on a écrit, ou le titre de la recette (il reste si la recette est supprimée).
+                // « envoye » : ses ingrédients sont déjà partis dans les courses.
+                "CREATE TABLE IF NOT EXISTS {p}planning_plats (
+                    uid        CHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+                    repas_uid  CHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                    ordre      INT NOT NULL DEFAULT 0,
+                    recette_id INT UNSIGNED NULL,
+                    texte      VARCHAR(190) NOT NULL,
+                    envoye     TINYINT(1) NOT NULL DEFAULT 0,
+                    auteur_id  INT UNSIGNED NULL,
+                    KEY repas (repas_uid),
+                    CONSTRAINT {p}pp_repas FOREIGN KEY (repas_uid) REFERENCES {p}planning_repas (uid) ON DELETE CASCADE,
+                    CONSTRAINT {p}pp_recette FOREIGN KEY (recette_id) REFERENCES {p}recettes (id) ON DELETE SET NULL,
+                    CONSTRAINT {p}pp_auteur FOREIGN KEY (auteur_id) REFERENCES {p}utilisateurs (id) ON DELETE SET NULL
+                ) $moteur",
+
+                // Réglages du planning (JSON). En dernier : cette requête ne peut pas être rejouée.
+                "ALTER TABLE {p}foyers ADD COLUMN planning TEXT NULL",
+            ],
+        ],
     ];
 }
 

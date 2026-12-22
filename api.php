@@ -10,6 +10,8 @@
  *   action=courses  : applique des changements aux listes du foyer et renvoie leur état
  *   action=courses-recettes : les recettes que je peux ajouter aux courses
  *   action=courses-recette  : les ingrédients d'une recette, pour les ajouter aux courses
+ *   action=planning : applique des changements au planning du foyer et renvoie son état
+ *   action=planning-courses : les ingrédients de plusieurs recettes du planning, et les listes de courses
  */
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/recettes.php';
@@ -111,6 +113,27 @@ switch ($action) {
         }
         $etat = courses_etat($moi);
         // Rien de neuf depuis la dernière fois : réponse courte
+        repondre(($corps['version'] ?? '') === $etat['version'] ? ['version' => $etat['version'], 'quand' => $etat['quand']] : $etat);
+
+    case 'planning':
+    case 'planning-courses':
+        if (!schema_a_jour()) {
+            repondre(['erreur' => 'La base de MiamMiam attend une mise à jour (page Installation).'], 503);
+        }
+        if ($action === 'planning-courses') {
+            $ids = is_array($corps['ids'] ?? null) ? array_slice(array_unique(array_map('intval', $corps['ids'])), 0, 100) : [];
+            $recettes = array_filter(array_map(fn($id) => recette_charger($id, $moi), $ids));
+            $etat = courses_etat($moi);
+            repondre(['recettes' => array_values(array_map('courses_recette', $recettes)), 'listes' => $etat['listes'], 'maison' => $etat['maison']]);
+        }
+        $changements = is_array($corps['changements'] ?? null) ? $corps['changements'] : [];
+        if (count($changements) > 1000) {
+            repondre(['erreur' => 'Trop de changements à la fois.'], 400);
+        }
+        if ($changements) {
+            planning_appliquer($changements, $moi);
+        }
+        $etat = planning_etat($moi);
         repondre(($corps['version'] ?? '') === $etat['version'] ? ['version' => $etat['version'], 'quand' => $etat['quand']] : $etat);
 
     default:

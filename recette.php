@@ -4,6 +4,7 @@
  */
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/recettes.php';
+require __DIR__ . '/inc/courses.php';
 
 $moi = exiger_connexion();
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
@@ -21,7 +22,7 @@ if (est_post() && csrf_ok()) {
         recette_supprimer($id);
         aller('recettes.php?supprimee');
     }
-    if ($action === 'copier' && !$aMoi) {
+    if ($action === 'copier' && !$aMoi && !$r['par_planning']) {
         $nouvelle = recette_copier($r, $moi);
         aller('recette.php?id=' . $nouvelle . '&copiee');
     }
@@ -64,7 +65,17 @@ if ($total && count($infos) > 2) {
     $infos[] = ['Total', duree_txt($total)];
 }
 
-debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes.php']);
+// Depuis le planning : quantités pour le nombre de personnes prévu, et retour au planning
+$pour = (float) ($_GET['pour'] ?? 0);
+$parPersonne = preg_match('/^(pers|part|portion|convive|assiette|$)/i', trim((string) $r['portions_unite']));
+$pour = $r['portions'] && $parPersonne && $pour >= 1 && $pour <= 99 ? $pour : null;
+$depuisPlanning = ($_GET['depuis'] ?? '') === 'planning';
+
+// Qui lit cette recette, quand elle n'est pas partagée avec toute la famille
+$luParFoyer = $r['au_planning'] && count(foyer_membres(foyer_de($moi['id']))) > 1 ? ' Ton foyer la lit tant qu\'elle est au planning.' : '';
+$droitsPrivee = 'C\'est ta recette. Elle est privée : ' . ($luParFoyer ? 'la famille ne la voit pas.' . $luParFoyer : 'personne d\'autre ne la voit.');
+
+debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => $depuisPlanning ? 'planification.php' : 'recettes.php']);
 ?>
 <main class="page fiche">
   <?php if (isset($_GET['enregistree'])): ?><?= encadre('Recette enregistrée.') ?><?php endif; ?>
@@ -75,21 +86,26 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
   <div class="fiche__barre">
     <span class="fiche__droits" id="droits"><?php
       if ($aMoi) {
-          echo $r['privee'] ? 'C\'est ta recette. Elle est privée : personne d\'autre ne la voit.'
-              : ($moi['partage'] ? 'C\'est ta recette, partagée avec la famille.' : 'C\'est ta recette. Tu ne partages pas tes recettes (voir tes réglages).');
+          echo e($r['privee'] ? $droitsPrivee
+              : ($moi['partage'] ? 'C\'est ta recette, partagée avec la famille.' : 'C\'est ta recette. Tu ne partages pas tes recettes (voir tes réglages).' . $luParFoyer));
+      } elseif ($r['par_planning']) {
+          echo 'Recette de ' . e($r['auteur']) . ', gardée pour ton foyer : tu peux la lire tant qu\'elle est au planning.';
       } else {
           echo 'Recette de ' . e($r['auteur']) . ' : tu peux la lire, la noter et la copier' . ($modifiable ? '. En tant qu\'administrateur, tu peux aussi la modifier.' : '.');
       }
     ?></span>
     <?php if ($aMoi): ?>
       <a class="pilule pilule--rouge" href="recette-modifier.php?id=<?= $id ?>"><img src="assets/icones/couleur/crayon.svg" alt="" width="22" height="22"> Modifier</a>
-    <?php else: ?>
+    <?php elseif (!$r['par_planning']): ?>
       <form method="post">
         <?= champ_csrf() ?>
         <input type="hidden" name="action" value="copier">
         <input type="hidden" name="id" value="<?= $id ?>">
         <button type="submit" class="pilule pilule--rouge"><img src="assets/icones/couleur/presse-papiers.svg" alt="" width="22" height="22"> Copier dans mes recettes</button>
       </form>
+    <?php endif; ?>
+    <?php if (schema_a_jour()): ?>
+      <a class="pilule" href="planification.php?planifier=<?= $id ?>"><img src="assets/icones/3d/planification.webp" alt="" width="24" height="24"> Planifier</a>
     <?php endif; ?>
     <button type="button" class="pilule" id="imprimer"><img src="assets/icones/couleur/imprimante.svg" alt="" width="22" height="22"> <span class="cache-tel">Imprimer / PDF</span></button>
     <details class="fiche__menu">
@@ -271,5 +287,6 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => 'recettes
 
 <script id="donnees-recette" type="application/json"><?= json_encode([
     'id' => $id, 'titre' => $r['titre'], 'portions' => $r['portions'], 'unite' => (string) $r['portions_unite'],
+    'pour' => $pour, 'droitsPrivee' => $droitsPrivee,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <?php fin_page(['js' => ['js/courses-commun.js', 'js/recette.js']]); ?>

@@ -828,3 +828,108 @@ button.ingredient { display: flex; gap: 10px; align-items: flex-start; width: 10
   .course .case { display: inline-flex; width: 18px; height: 18px; }
   .course__prendre { min-height: 0; padding: 4px; }
 }
+
+/* ---------- Page Planification ---------- */
+
+.planning { max-width: 1240px; display: flex; flex-direction: column; gap: 16px; padding-top: 20px; }
+.planning [hidden] { display: none; }
+.planning__tete { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.planning__periode { display: flex; align-items: center; gap: 10px; flex: 1 1 330px; min-width: 0; }
+.planning__periode h1 { font-size: 22px; line-height: 1.15; margin: 0; }
+.planning__vues { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.planning__vues .mini { min-height: 44px; }
+.planning__vue--on { background: #ffe6c8; border-color: #d98324; color: var(--encre); font-weight: 600; box-shadow: 0 3px 0 #f0c48c; }
+.planning__attente { align-self: flex-start; }
+.planning__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.planning__verte { background: #e3f6ec; border-color: #3aa66a; box-shadow: 0 3px 0 #b3dfc6; }
+.planning__pose { position: sticky; top: 8px; z-index: 5; background: var(--encre); color: #fff; border-radius: 20px; padding: 10px 12px 10px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.planning__pose > span { flex: 1 1 220px; overflow-wrap: anywhere; }
+.planning__pose .mini { min-height: 44px; }
+
+/* Semaine : sept colonnes ; sur petit écran, un jour sous l'autre */
+.planning__semaine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-flow: column; gap: 10px; }
+.planning__jour { display: contents; }
+.planning__jour h2 { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 0; padding: 6px 4px; font-size: 17px; font-weight: 600; border-radius: 14px; flex-wrap: wrap; }
+.planning__jour h2 b { font-size: 22px; }
+.planning__jour h2 small { font-size: 14px; }
+.planning__jour--auj h2 { background: var(--jaune); }
+.planning__jour--passe h2 { color: var(--doux); }
+.planning__jour--passe .planning__repas { opacity: .72; }
+.planning__case { display: flex; min-width: 0; border-radius: 22px; }
+.planning__case > * { flex: 1; min-width: 0; }
+.planning__repas { display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--carte); box-shadow: 0 5px 0 var(--trait); min-height: 196px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.planning__image { display: flex; height: 96px; position: relative; flex: none; }
+.planning__image > span { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.planning__image img { width: 64px; height: 64px; filter: drop-shadow(0 5px 5px #0002); }
+.planning__image img.photo-pleine { width: 100%; height: 100%; object-fit: cover; filter: none; }
+.planning__image > .planning__envoye { position: absolute; top: 6px; right: 6px; background: #fff; border-radius: 999px; padding: 2px 8px 2px 4px; gap: 3px; font-size: 13px; font-weight: 700; color: #1f6b40; }
+.planning__envoye img { width: 20px; height: 20px; filter: none; }
+.planning__texte { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px 12px; }
+.planning__texte small { font-size: 14px; color: var(--doux); line-height: 1.25; }
+.planning__texte strong { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.planning__note { font-size: 14px; line-height: 1.25; background: #fff1c9; border-radius: 8px; padding: 3px 7px; align-self: flex-start; overflow-wrap: anywhere; }
+.planning__libre { border: 2px dashed #e2cdbf; border-radius: 20px; background: none; color: var(--doux); font: inherit; font-weight: 500; min-height: 196px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+.planning__libre b { font-size: 30px; line-height: 1; font-weight: 600; }
+.planning__semaine--pose .planning__case, .planning__case--survol { outline: 3px solid #d98324; outline-offset: 1px; }
+.planning__semaine--pose .planning__libre { background: #fff3e0; border-color: transparent; color: var(--encre); }
+
+/* Mois */
+.planning__mois { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.planning__mois-tete { font-weight: 600; text-align: center; font-size: 15px; margin-bottom: 6px; }
+.planning__mois > button { border: 0; border-radius: 14px; background: var(--carte); min-height: 104px; padding: 6px; display: flex; flex-direction: column; gap: 4px; text-align: left; min-width: 0; font: inherit; color: inherit; cursor: pointer; }
+.planning__mois > button.hors { opacity: .5; }
+.planning__mois > button.auj { background: #ffedb8; }
+.planning__mois > button > strong { font-size: 15px; }
+.planning__mois small { font-size: 13px; color: var(--doux); }
+.planning__mini { display: flex; align-items: center; gap: 5px; font-size: 14px; line-height: 1.2; min-width: 0; }
+.planning__mini img { width: 24px; height: 24px; flex: none; }
+.planning__mini img.photo-pleine { object-fit: cover; border-radius: 7px; }
+.planning__mini span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Fenêtres */
+.planning__zone { display: flex; flex-direction: column; gap: 16px; }
+.planning__recherche { width: 100%; margin: 0; }
+.planning__vignette { width: 52px; height: 52px; border-radius: 14px; flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.planning__vignette img { width: 40px; height: 40px; }
+.planning__vignette img.photo-pleine { width: 100%; height: 100%; object-fit: cover; }
+.planning__plat:first-child { border-top: 0; }
+.planning__plat .course__prendre { text-decoration: none; }
+.planning__plat div.course__prendre { cursor: default; }
+.planning__plat .course__plus { background: #f6ece6; color: #5a463b; }
+.planning__plat ~ .bulle--plus { margin-top: 8px; }
+.planning__privee { background: #fff1c9; border-radius: 16px; padding: 10px 14px; margin: 0; font-size: 15px; display: flex; gap: 10px; align-items: center; }
+.planning__privee img { flex: none; }
+.planning__compteur { display: flex; align-items: center; gap: 10px; }
+.planning__compteur strong { font-size: 24px; min-width: 34px; text-align: center; }
+.planning__etiquette { font-weight: 600; }
+.planning__champ { display: block; width: 100%; margin-top: 6px; min-height: 50px; padding: 8px 16px; border: 2px solid var(--trait); border-radius: 16px; background: #fff; color: inherit; font: inherit; font-weight: 400; }
+.planning__enlever { margin-left: auto; min-height: 48px; }
+.page-planning .courses__choix button small { font-size: 14px; font-weight: 400; }
+.planning__idees { display: flex; flex-direction: column; gap: 10px; }
+.planning__idees button { border: 0; border-radius: 20px; padding: 12px 16px; display: flex; align-items: center; gap: 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.planning__idees img { width: 70px; height: 70px; flex: none; }
+.planning__idees img.photo-pleine { object-fit: cover; border-radius: 14px; }
+.planning__idees span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.planning__idees strong { font-size: 19px; line-height: 1.2; }
+.planning__idees small { font-size: 15px; }
+.planning__autres { align-self: center; }
+.planning__reglage { justify-content: space-between; }
+.planning__cible { justify-content: space-between; }
+.planning__cible small { font-size: 15px; font-weight: 400; color: var(--doux); text-align: right; }
+/* Une fenêtre est ouverte : le message passe en haut, il cacherait ses boutons */
+.page-planning.fige .message { top: calc(16px + env(safe-area-inset-top)); bottom: auto; }
+
+@media (max-width: 900px) {
+  .planning__semaine { display: flex; flex-direction: column; gap: 18px; }
+  .planning__jour { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .planning__jour h2 { grid-column: 1 / -1; justify-content: flex-start; padding: 4px 12px; }
+  .planning__jour--passe h2 { padding-left: 2px; }
+  .planning__repas { min-height: 0; }
+  .planning__libre { min-height: 84px; }
+}
+@media (max-width: 640px) {
+  .planning__actions .pilule { flex: 1 1 auto; justify-content: center; padding: 6px 12px; }
+  .planning__mois > button { min-height: 78px; padding: 4px; align-items: center; }
+  .planning__mini span { display: none; }
+  .planning__mini img { width: 26px; height: 26px; }
+}

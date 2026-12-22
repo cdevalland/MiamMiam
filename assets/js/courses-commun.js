@@ -58,6 +58,15 @@
     if (!u) return t;
     return t + ' ' + (q >= 2 && !u.startsWith('c. à') ? u + (u.endsWith('eau') ? 'x' : 's') : u);
   };
+  // Quantité pour k fois la recette, arrondie à ce qu'on peut peser ou mesurer
+  const ajuster = (q, u, k) => {
+    if (q == null || k === 1) return q;
+    const b = enBase(q * k, u);
+    const f = FACTEURS[u] ? FACTEURS[u][1] : 1;
+    if (b.u === 'g') b.q = b.q >= 50 ? Math.round(b.q / 5) * 5 : Math.max(1, Math.round(b.q));
+    if (b.u === 'ml') b.q = b.q >= 10 ? Math.round(b.q / 10) * 10 : b.q;
+    return Math.round(b.q / f * 1000) / 1000;
+  };
   // Total de plusieurs lignes : « 2,5 l », ou « 200 g + 1 boîte » si les unités ne s'additionnent pas
   const total = (lignes) => {
     const s = new Map();
@@ -186,14 +195,7 @@
     let liste = o.listes.some((l) => l.id === o.liste) ? o.liste : o.listes[0].id;
     const ingr = r.ingredients.map((i) => ({ ...i, maison: estMaison(i.n, o.maison), oui: !estMaison(i.n, o.maison) }));
     let envoi = false;
-    const arrondir = (q, u) => {
-      if (n === base) return q;
-      const b = enBase(q * n / base, u);
-      const f = FACTEURS[u] ? FACTEURS[u][1] : 1;
-      if (b.u === 'g') b.q = b.q >= 50 ? Math.round(b.q / 5) * 5 : Math.max(1, Math.round(b.q));
-      if (b.u === 'ml') b.q = b.q >= 10 ? Math.round(b.q / 10) * 10 : b.q;
-      return Math.round(b.q / f * 1000) / 1000;
-    };
+    const arrondir = (q, u) => ajuster(q, u, n / base);
     const txtN = () => nb(n) + ' ' + (r.portions ? r.unite || '' : 'fois');
     const changer = (d) => { const v = Math.round((n + d * pas) * 100) / 100; if (v >= pas * 0.999 && v < 1000) { n = v; f.maj(corps(), pied()); } };
     const corps = () => [
@@ -230,5 +232,5 @@
     const f = fenetre(r.titre, corps(), pied());
   };
 
-  window.mmCourses = { el, icone, uid, norm, cle, contient, majuscule, estMaison, FACTEURS, enBase, quantiteTxt, total, lire, RAYONS, deviner, fenetre, fermer, garderFocus, bulleListe, fenetreRecette };
+  window.mmCourses = { el, icone, uid, norm, cle, contient, majuscule, nomCourt, estMaison, FACTEURS, enBase, quantiteTxt, ajuster, total, lire, RAYONS, deviner, fenetre, fermer, garderFocus, bulleListe, fenetreRecette };
 })();
