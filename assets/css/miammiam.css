@@ -673,7 +673,7 @@ button.ingredient { display: flex; gap: 10px; align-items: flex-start; width: 10
 /* Photos du formulaire : coller, rogner, retirer */
 .photo--coller { font: inherit; font-weight: 600; color: var(--doux); }
 .photo__actions { display: flex; flex-wrap: wrap; gap: 4px; }
-.photo__bouton { white-space: nowrap; flex: 1; min-height: 34px; border: 0; border-radius: 10px; background: #f6ece6; font: inherit; font-size: 14px; font-weight: 600; color: var(--encre); cursor: pointer; padding: 0 6px; }
+.photo__bouton { white-space: nowrap; flex: 1 0 auto; min-height: 34px; border: 0; border-radius: 10px; background: #f6ece6; font: inherit; font-size: 14px; font-weight: 600; color: var(--encre); cursor: pointer; padding: 0 6px; }
 .photo__bouton--retirer { color: var(--tomate-ombre); }
 .photo__note { font-size: 12px; color: var(--doux); padding: 0 4px; }
 .photo[hidden] { display: none; }
@@ -715,3 +715,4 @@ button.ingredient { display: flex; gap: 10px; align-items: flex-start; width: 10
 .photo--coller-ici { border-color: var(--tomate); border-style: solid; color: var(--encre); }
 .photo--coller:focus-within { outline: 3px solid var(--jaune); }
 @media (max-width: 380px) { .marque__nom { font-size: 24px; } .marque > img { width: 38px; height: 38px; } }
+.photo img[hidden] { display: none; }
