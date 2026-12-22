@@ -251,7 +251,22 @@ function etapes_schema(): array
                 ) $moteur",
             ],
         ],
+
+        5 => [
+            'titre' => 'Groupe de libellés « Cuisson »',
+            'sql'   => [],
+            'php'   => 'ajouter_groupe_cuisson',
+        ],
     ];
+}
+
+/** Groupe « Cuisson » (four, cocotte…) : plusieurs choix possibles, éteint par défaut dans le filtre. */
+function ajouter_groupe_cuisson(): void
+{
+    inserer_groupes([
+        ['cuisson', 'Cuisson', 'cuisson', '#fde4dc', '#c8553d', 0, 0, 0, [
+            ['Four', null], ['Cocotte', null], ['Basse température', null], ['Vapeur', null]]],
+    ], 60);
 }
 
 /** Groupes et libellés proposés au départ (on peut en ajouter ensuite depuis le site). */
@@ -271,11 +286,20 @@ function remplir_groupes_de_depart(): void
             ['Repas rapide', null], ['Pique-nique', null], ['Camping', null], ['Apéro', null],
             ['Noël', null], ['Anniversaire', null], ['Brunch', null]]],
     ];
+    inserer_groupes($groupes, 10);
+}
+
+/**
+ * Ajoute des groupes et leurs libellés (sans doublon : un groupe ou un libellé déjà là est gardé tel quel).
+ * Chaque groupe : [code, nom, icône, fond, bord, un seul choix, allumé dans le filtre, limite, [[libellé, icône], …]].
+ */
+function inserer_groupes(array $groupes, int $ordreDepart): void
+{
     $insG = bdd()->prepare('INSERT IGNORE INTO ' . table('groupes') . ' (code, nom, icone, fond, bord, un_seul, allume, limite, ordre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $insL = bdd()->prepare('INSERT IGNORE INTO ' . table('libelles') . ' (groupe_id, nom, icone, ordre, cree_le) VALUES (?, ?, ?, ?, ?)');
     $idG = bdd()->prepare('SELECT id FROM ' . table('groupes') . ' WHERE code = ?');
     foreach ($groupes as $k => [$code, $nom, $icone, $fond, $bord, $unSeul, $allume, $limite, $libelles]) {
-        $insG->execute([$code, $nom, $icone, $fond, $bord, $unSeul, $allume, $limite, ($k + 1) * 10]);
+        $insG->execute([$code, $nom, $icone, $fond, $bord, $unSeul, $allume, $limite, $ordreDepart + $k * 10]);
         $idG->execute([$code]);
         $gid = (int) $idG->fetchColumn();
         foreach ($libelles as $i => [$l, $ic]) {
