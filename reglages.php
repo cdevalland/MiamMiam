@@ -1,6 +1,6 @@
 <?php
 /*
- * Réglages personnels : prénom, partage de ses recettes, appareils connectés, connecteur Claude.
+ * Réglages personnels : prénom, partage de ses recettes, appareils connectés, connecteur IA.
  * Les administrateurs y trouvent aussi les liens vers Membres et Installation.
  */
 require __DIR__ . '/inc/init.php';
@@ -28,21 +28,24 @@ if (est_post()) {
         fermer_tous_appareils($moi['id']);
         poser_cookie('miammiam_appareil', '', -1);
         aller('./');
-    } elseif ($action === 'claude' && schema_a_jour()) {
-        couper_claude($moi['id']);
-        aller('reglages.php?claude#claude');
+    } elseif ($action === 'couper-ia' && schema_a_jour()) {
+        $code = (string) ($_POST['service'] ?? '');
+        if (isset(services_ia()[$code])) {
+            couper_service($moi['id'], $code);
+            aller('reglages.php?coupe=' . $code);
+        }
     }
 }
 if (isset($_GET['ok'])) {
     $ok = 'Réglages enregistrés.';
-} elseif (isset($_GET['claude'])) {
-    $ok = 'Claude n\'a plus accès à MiamMiam.';
+} elseif (isset(services_ia()[(string) ($_GET['coupe'] ?? '')])) {
+    $ok = services_ia()[$_GET['coupe']]['nom'] . ' n\'a plus accès à MiamMiam.';
 }
 
 $st = bdd()->prepare('SELECT COUNT(*) FROM ' . table('appareils') . ' WHERE utilisateur_id = ? AND expire_le > NOW()');
 $st->execute([$moi['id']]);
 $nbAppareils = (int) $st->fetchColumn();
-$claude = schema_a_jour() ? connexions_claude($moi['id']) : null; // null : base pas encore à jour
+$relies = schema_a_jour() ? services_relies($moi['id']) : null; // null : base pas encore à jour
 
 debut_page(['titre' => 'Réglages', 'retour' => './']);
 ?>
@@ -81,38 +84,46 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
     </form>
   </section>
 
-  <section class="carte-blanche carte-blanche--gauche" id="claude">
-    <h2>Connecteur Claude</h2>
-    <p>Photographie une page de livre dans l'application Claude, et demande-lui de créer la recette
-      dans MiamMiam. Il faut ton propre compte Claude.</p>
-    <?php if ($claude === null): ?>
+  <section class="carte-blanche carte-blanche--gauche" id="ia">
+    <h2>Connecteur IA</h2>
+    <p>Photographie une page de livre dans Claude ou Mistral, et demande-lui de créer la recette
+      dans MiamMiam. Il faut ton propre compte chez l'un des deux.</p>
+    <?php if ($relies === null): ?>
       <p class="petit">Disponible dès que la base de MiamMiam aura été mise à jour (page Installation).</p>
     <?php else: ?>
-      <?php if ($claude): ?>
-        <?php $vu = max(array_map(fn($c) => (string) ($c['vu_le'] ?? $c['cree_le']), $claude)); ?>
-        <?= encadre('Claude est relié à MiamMiam. Dernière utilisation : ' . date('d/m/Y à H:i', strtotime($vu)) . '.') ?>
-        <form method="post">
+      <?php foreach ($relies as $code => $vu): $nom = services_ia()[$code]['nom']; ?>
+        <?= encadre($nom . ' est relié à MiamMiam. Dernière utilisation : ' . date('d/m/Y à H:i', strtotime($vu)) . '.') ?>
+        <form method="post" class="couper-ia">
           <?= champ_csrf() ?>
-          <input type="hidden" name="action" value="claude">
-          <button type="submit" class="mini mini--danger">Couper l'accès de Claude</button>
+          <input type="hidden" name="action" value="couper-ia">
+          <input type="hidden" name="service" value="<?= e($code) ?>">
+          <button type="submit" class="mini mini--danger">Couper l'accès de <?= e($nom) ?></button>
         </form>
-      <?php endif; ?>
-      <details class="mode-emploi"<?= $claude ? '' : ' open' ?>>
-        <summary>Comment relier Claude</summary>
+      <?php endforeach; ?>
+      <p>Adresse du connecteur :
+        <span class="a-copier"><code><?= e(url_connecteur()) ?></code>
+          <button type="button" class="mini" data-copier="<?= e(url_connecteur()) ?>">Copier</button></span></p>
+      <details class="mode-emploi"<?= $relies ? '' : ' open' ?>>
+        <summary>Relier Claude</summary>
         <ol>
-          <li>Copie l'adresse du connecteur :
-            <span class="a-copier"><code><?= e(url_connecteur()) ?></code>
-              <button type="button" class="mini" data-copier="<?= e(url_connecteur()) ?>">Copier</button></span></li>
           <li>Ouvre <a class="lien" href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">les connecteurs de Claude</a>
             dans un navigateur, sur ordinateur de préférence.</li>
           <li>Choisis « + », puis « Ajouter un connecteur personnalisé », et colle l'adresse.</li>
           <li>Valide, puis touche « Autoriser Claude » quand MiamMiam te le demande.</li>
         </ol>
-        <p class="petit">Le connecteur marche ensuite aussi dans l'application Claude du téléphone. Envoie une photo de la page
-          et écris par exemple : « Crée cette recette dans MiamMiam, source IG Bas ». Claude te donne ensuite un lien pour
-          garder la photo de la page dans la recette. Dans une discussion,
+        <p class="petit">Le connecteur marche ensuite aussi dans l'application Claude du téléphone. Dans une discussion,
           le bouton « + » permet de vérifier que MiamMiam est activé.</p>
       </details>
+      <details class="mode-emploi">
+        <summary>Relier Mistral</summary>
+        <ol>
+          <li>Dans Mistral, ajoute un connecteur personnalisé et colle l'adresse dans « Serveur ».</li>
+          <li>Choisis la méthode d'authentification « OAuth2.1 », sans ouvrir les paramètres avancés.</li>
+          <li>Valide, puis touche « Autoriser Mistral » quand MiamMiam te le demande.</li>
+        </ol>
+      </details>
+      <p class="petit">Envoie ensuite une photo de la page et écris par exemple : « Crée cette recette dans MiamMiam,
+        source IG Bas ». Tu reçois un lien pour garder la photo de la page dans la recette.</p>
     <?php endif; ?>
   </section>
 

@@ -1,6 +1,6 @@
 <?php
 /*
- * Informations lues par Claude avant de se connecter (voir inc/oauth.php et .htaccess).
+ * Informations lues par Claude ou Mistral avant de se connecter (voir inc/oauth.php et .htaccess).
  */
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/oauth.php';

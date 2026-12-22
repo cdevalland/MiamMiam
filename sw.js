@@ -3,11 +3,11 @@
 // Fichiers fixes (styles, police, icônes) : copie locale d'abord.
 // Changer VERSION à chaque modification de ces fichiers.
 
-const VERSION = 'miammiam-0.9.0';
+const VERSION = 'miammiam-0.9.1';
 const FICHIERS = [
   './',
-  'assets/css/miammiam.css?v=0.9.0',
-  'assets/js/miammiam.js?v=0.9.0',
+  'assets/css/miammiam.css?v=0.9.1',
+  'assets/js/miammiam.js?v=0.9.1',
   'assets/fonts/fredoka-latin.woff2',
   'assets/icones/3d/cuisinier.webp',
   'assets/icones/3d/recettes.webp',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (ev) => {
   const req = ev.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
-  // Autorisation du connecteur Claude : toujours le serveur, jamais de copie locale
+  // Autorisation du connecteur IA : toujours le serveur, jamais de copie locale
   if (new URL(req.url).pathname.endsWith('/autoriser.php')) return;
 
   if (req.mode === 'navigate') {
