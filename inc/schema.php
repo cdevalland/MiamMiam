@@ -257,6 +257,13 @@ function etapes_schema(): array
             'sql'   => [],
             'php'   => 'ajouter_groupe_cuisson',
         ],
+
+        6 => [
+            'titre' => 'Groupe « Cuisson » placé juste après « Source »',
+            'sql'   => [
+                "UPDATE {p}groupes SET ordre = 25 WHERE code = 'cuisson'",
+            ],
+        ],
     ];
 }
 
@@ -266,7 +273,7 @@ function ajouter_groupe_cuisson(): void
     inserer_groupes([
         ['cuisson', 'Cuisson', 'cuisson', '#fde4dc', '#c8553d', 0, 0, 0, [
             ['Four', null], ['Cocotte', null], ['Basse température', null], ['Vapeur', null]]],
-    ], 60);
+    ], 25); // entre Source (20) et Régime (30)
 }
 
 /** Groupes et libellés proposés au départ (on peut en ajouter ensuite depuis le site). */
