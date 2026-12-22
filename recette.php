@@ -289,4 +289,4 @@ debut_page(['titre' => 'Recette', 'onglet' => $r['titre'], 'retour' => $depuisPl
     'id' => $id, 'titre' => $r['titre'], 'portions' => $r['portions'], 'unite' => (string) $r['portions_unite'],
     'pour' => $pour, 'droitsPrivee' => $droitsPrivee,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
-<?php fin_page(['js' => ['js/courses-commun.js', 'js/recette.js']]); ?>
+<?php fin_page(['js' => ['js/courses-commun.js', 'js/recette.js', 'js/visionneuse.js']]); ?>

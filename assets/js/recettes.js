@@ -360,6 +360,13 @@
     const g = G.find((x) => x.libelles.some((l) => l.id === lid) && x.cle.startsWith('g'));
     if (g) etat.app.sel[g.cle] = [lid];
   }
+  // La fiche d'un vin arrive avec ?q=canard : on cherche ce plat dans toutes les recettes
+  if (lien.get('q')) {
+    for (const g of G) etat.app.sel[g.cle] = tous(g);
+    etat.app.ingr = [];
+    recherche.value = lien.get('q');
+    etat.q = norm(recherche.value.trim());
+  }
 
   rendreListe();
 })();

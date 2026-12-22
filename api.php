@@ -11,6 +11,11 @@
  *   action=courses-recettes : les recettes que je peux ajouter aux courses
  *   action=courses-recette  : les ingrédients d'une recette, pour les ajouter aux courses
  *   action=planning : applique des changements au planning du foyer et renvoie son état
+ *   action=cave-avis        : ma note, mon favori ou mon commentaire sur un vin
+ *   action=cave-mouvement   : entrée ou sortie de bouteilles
+ *   action=cave-annuler     : efface une ligne de l'historique d'un vin
+ *   action=cave-gout        : corrige les curseurs de goût d'un vin
+ *   action=cave-texte       : corrige le descriptif d'une région ou d'une appellation
  *   action=planning-courses : les ingrédients de plusieurs recettes du planning, et les listes de courses
  */
 require __DIR__ . '/inc/init.php';
@@ -45,6 +50,9 @@ switch ($action) {
         }
         if (isset($corps['affichage']) && is_array($corps['affichage'])) {
             $ch['affichage'] = $corps['affichage'];
+        }
+        if (isset($corps['cave_affichage']) && is_array($corps['cave_affichage'])) {
+            $ch['cave_affichage'] = $corps['cave_affichage'];
         }
         if (!$ch || strlen(json_encode($ch)) > 20000) {
             repondre(['erreur' => 'Réglages non valables.'], 400);
@@ -87,6 +95,78 @@ switch ($action) {
         $p = !empty($corps['privee']) ? 1 : 0;
         bdd()->prepare('UPDATE ' . table('recettes') . ' SET privee = ? WHERE id = ?')->execute([$p, $r['id']]);
         repondre(['ok' => true, 'privee' => (bool) $p]);
+
+    case 'cave-avis':
+    case 'cave-mouvement':
+    case 'cave-annuler':
+    case 'cave-gout':
+        if (!schema_a_jour()) {
+            repondre(['erreur' => 'La base de MiamMiam attend une mise à jour (page Installation).'], 503);
+        }
+        $vin = vin_charger((int) ($corps['id'] ?? 0), $moi);
+        if (!$vin) {
+            repondre(['erreur' => 'Ce vin n\'est pas, ou plus, dans ta cave.'], 404);
+        }
+        // Ma note : 1 à 5, 0 pour l'effacer. Elle peut aussi accompagner la sortie d'une bouteille bue.
+        $avis = [];
+        if (isset($corps['note'])) {
+            $note = filter_var($corps['note'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 5]]);
+            if ($note === false) {
+                repondre(['erreur' => 'Note non valable.'], 400);
+            }
+            $avis['note'] = $note ?: null;
+        }
+        try {
+            en_transaction(function () use ($action, $corps, $vin, $moi, $avis): void {
+                if ($action === 'cave-avis') {
+                    if (isset($corps['favori'])) {
+                        $avis['favori'] = $corps['favori'] ? 1 : 0;
+                    }
+                    if (isset($corps['commentaire'])) {
+                        $avis['commentaire'] = mb_substr(trim((string) $corps['commentaire']), 0, 2000);
+                    }
+                } elseif ($action === 'cave-mouvement') {
+                    vin_bouger($vin['id'], $moi, ($corps['sens'] ?? '') === 'entree' ? 'entree' : 'sortie', $corps);
+                } elseif ($action === 'cave-annuler') {
+                    vin_annuler_mouvement($vin['id'], (int) ($corps['mouvement'] ?? 0));
+                } else {
+                    $gout = is_array($corps['gout'] ?? null) ? array_intersect_key($corps['gout'], MM_GOUTS) : [];
+                    foreach ($gout as $axe => $val) {
+                        bdd()->prepare('UPDATE ' . table('vins') . " SET $axe = ? WHERE id = ?")->execute([max(0, min(100, (int) $val)), $vin['id']]);
+                    }
+                    if ($gout) {
+                        bdd()->prepare('UPDATE ' . table('vins') . ' SET gout_source = ?, modifie_le = ? WHERE id = ?')
+                            ->execute(['Réglé par ' . $moi['prenom'] . '.', maintenant(), $vin['id']]);
+                    }
+                }
+                vin_avis_enregistrer($vin['id'], $moi['id'], $avis);
+            });
+        } catch (RuntimeException $ex) {
+            if ($ex instanceof PDOException) {
+                throw $ex;
+            }
+            repondre(['erreur' => $ex->getMessage()], 400);
+        }
+        repondre(['vin' => vin_etat(vin_charger($vin['id'], $moi))]);
+
+    case 'cave-texte':
+        if (!schema_a_jour()) {
+            repondre(['erreur' => 'La base de MiamMiam attend une mise à jour (page Installation).'], 503);
+        }
+        $genre = ($corps['genre'] ?? '') === 'region' ? 'region' : 'appellation';
+        $nom = mb_substr(trim((string) ($corps['nom'] ?? '')), 0, 100);
+        $texte = mb_substr(trim((string) ($corps['texte'] ?? '')), 0, 3000);
+        if ($nom === '') {
+            repondre(['erreur' => 'Nom manquant.'], 400);
+        }
+        $monFoyer = foyer_de($moi['id']);
+        if ($texte === '') { // effacé : on revient au texte de départ, s'il y en a un
+            bdd()->prepare('DELETE FROM ' . table('vins_textes') . ' WHERE foyer_id = ? AND genre = ? AND nom = ?')->execute([$monFoyer, $genre, $nom]);
+        } else {
+            bdd()->prepare('REPLACE INTO ' . table('vins_textes') . ' (foyer_id, genre, nom, texte, source) VALUES (?, ?, ?, ?, ?)')
+                ->execute([$monFoyer, $genre, $nom, $texte, 'Écrit par ' . $moi['prenom'] . '.']);
+        }
+        repondre(cave_texte($monFoyer, $genre, $nom));
 
     case 'courses':
     case 'courses-recettes':
