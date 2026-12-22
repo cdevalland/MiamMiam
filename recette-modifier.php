@@ -306,7 +306,7 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
         <div class="photos" id="photos">
           <?php foreach ($v['photos'] as $ph): ?>
             <div class="photo">
-              <img src="<?= e(photo_url($ph['fichier'], true)) ?>" alt="" loading="lazy">
+              <img src="<?= e(photo_url($ph['fichier'], true)) ?>" data-grande="<?= e(photo_url($ph['fichier'])) ?>" alt="" loading="lazy">
               <label class="photo__choix"><input type="radio" name="photo_principale" value="<?= (int) $ph['id'] ?>"<?= $ph['principale'] ? ' checked' : '' ?>> Principale</label>
               <label class="photo__choix photo__choix--suppr"><input type="checkbox" name="photo_suppr[]" value="<?= (int) $ph['id'] ?>"> Supprimer</label>
             </div>
@@ -324,8 +324,13 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
             <span>Ajouter des photos</span>
             <input type="file" name="photos[]" accept="image/*" multiple id="champ-photos">
           </label>
+          <button type="button" class="photo photo--ajouter photo--coller" id="coller-photo" hidden>
+            <img src="assets/icones/couleur/presse-papiers.svg" alt="" width="40" height="40">
+            <span>Coller une photo</span>
+          </button>
         </div>
-        <p class="petit" id="photos-info" hidden></p>
+        <p class="petit" id="photos-info" role="status" hidden></p>
+        <p class="encadre encadre--erreur" id="photos-alerte" role="alert" hidden></p>
       </div>
     </section>
 
@@ -434,4 +439,38 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
     </div>
   </form>
 </main>
+<!-- Pop-up Rogner une photo -->
+<div class="voile" id="rogner" hidden>
+  <div class="fenetre rogner" role="dialog" aria-modal="true" aria-labelledby="rogner-titre">
+    <div class="fenetre__tete">
+      <img src="assets/icones/couleur/appareil-photo.svg" alt="" width="30" height="30">
+      <h2 id="rogner-titre">Rogner la photo</h2>
+      <button type="button" class="fermer" data-rogner-fermer aria-label="Fermer sans rogner">×</button>
+    </div>
+    <div class="rogner__scene" id="rogner-scene">
+      <div class="rogner__cadre-image">
+        <canvas id="rogner-vue"></canvas>
+        <div class="rogner__zone" id="rogner-zone">
+          <span class="rogner__poignee" data-coin="nw"></span><span class="rogner__poignee" data-coin="ne"></span>
+          <span class="rogner__poignee" data-coin="sw"></span><span class="rogner__poignee" data-coin="se"></span>
+        </div>
+      </div>
+    </div>
+    <div class="fenetre__pied">
+      <p class="petit rogner__aide">Fais glisser le cadre ou ses coins.</p>
+      <div class="bulles bulles--egales" id="rogner-formats">
+        <button type="button" class="bulle bulle--on" data-format="0">Libre</button>
+        <button type="button" class="bulle" data-format="1.3333" title="Format des tuiles">4:3</button>
+        <button type="button" class="bulle" data-format="1">Carré</button>
+        <button type="button" class="bulle" data-tourner>↻ Tourner</button>
+      </div>
+      <div class="fenetre__liens">
+        <button type="button" class="lien-bouton" data-rogner-fermer>Annuler</button>
+        <button type="button" class="lien-bouton" id="rogner-tout">Toute la photo</button>
+      </div>
+      <button type="button" class="gros-bouton gros-bouton--large" id="rogner-ok">Rogner</button>
+    </div>
+  </div>
+</div>
+
 <?php fin_page(['js' => ['js/recette-formulaire.js']]); ?>
