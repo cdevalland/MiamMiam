@@ -182,63 +182,92 @@
     });
 
     // Coller une photo : bouton (lit le presse-papier) ou Ctrl+V / « Coller » sur la page
-    const PAS_DE_PHOTO = 'Le presse-papier ne contient pas de photo. Copie d\'abord une image (clic droit ou appui long sur l\'image, puis « Copier l\'image »), et recommence.';
-    if (boutonColler) {
+    // Coller une photo. La tuile contient une zone éditable : la toucher ouvre le clavier
+    // (sur Android, son presse-papier propose les images copiées) et l'appui long y affiche
+    // « Coller ». En plus, si le navigateur le permet, on lit directement le presse-papier.
+    const tactile = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    const PAS_DE_PHOTO = tactile
+      ? 'Aucune photo trouvée dans le presse-papier. Si tu en as copié une, colle-la avec le presse-papier du clavier.'
+      : 'Le presse-papier ne contient pas de photo. Copie d\'abord une image (clic droit sur l\'image, puis « Copier l\'image »), et recommence.';
+    const collage = document.getElementById('zone-collage');
+    const vider = () => { if (collage) collage.replaceChildren(); };
+    const fichierDepuisImage = async (img) => {
+      try {
+        const rep = await fetch(img.src);
+        const b = await rep.blob();
+        return /^image\//.test(b.type) ? new File([b], 'photo-collee.' + (b.type.split('/')[1] || 'png'), { type: b.type }) : null;
+      } catch (e) { return null; }
+    };
+    if (boutonColler && collage) {
       boutonColler.dataset.possible = '1';
       boutonColler.hidden = false;
-      const lisible = !!(navigator.clipboard && navigator.clipboard.read);
-      // Sans accès direct au presse-papier (certains navigateurs), la tuile devient une zone
-      // où l'on colle soi-même : appui long, puis « Coller ».
-      const zoneDeCollage = () => {
-        boutonColler.setAttribute('contenteditable', 'true');
+      const titre = boutonColler.querySelector('.photo__coller-titre');
+      collage.addEventListener('focus', () => {
         boutonColler.classList.add('photo--coller-ici');
-        boutonColler.querySelector('span').textContent = 'Appuie longuement ici, puis « Coller »';
-        boutonColler.focus();
-      };
-      boutonColler.addEventListener('input', () => { // on ne garde pas le texte tapé ou collé
-        boutonColler.querySelectorAll('img:not([width="40"])').forEach((x) => x.remove());
-        Array.from(boutonColler.childNodes).forEach((x) => { if (x.nodeType === 3) x.remove(); });
+        titre.textContent = tactile ? 'Colle ici (presse-papier du clavier)' : 'Colle ici (Ctrl+V)';
       });
-      boutonColler.addEventListener('keydown', (ev) => {
-        if (boutonColler.isContentEditable) { if (!(ev.ctrlKey || ev.metaKey)) ev.preventDefault(); return; }
-        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); boutonColler.click(); }
+      collage.addEventListener('blur', () => {
+        boutonColler.classList.remove('photo--coller-ici');
+        titre.textContent = 'Coller une photo';
+        vider();
       });
-      boutonColler.addEventListener('click', async () => {
-        alerter('');
-        if (boutonColler.isContentEditable) return;
-        if (!lisible) { zoneDeCollage(); return; }
-        let elements;
-        try {
-          elements = await navigator.clipboard.read();
-        } catch (e) {
-          if (e && e.name === 'DataError') { alerter(PAS_DE_PHOTO); return; }
-          zoneDeCollage();
-          alerter('Le navigateur n\'a pas laissé lire le presse-papier. Appuie longuement sur la tuile « Coller », puis « Coller » (ou Ctrl+V sur un ordinateur).');
-          return;
-        }
-        const fichiers = [];
-        for (const el of elements) {
-          const type = el.types.find((t) => /^image\//i.test(t));
-          if (!type) continue;
+      // Rien d'autre qu'une image n'est gardé : texte tapé effacé, image insérée par le clavier reprise
+      collage.addEventListener('input', async () => {
+        const imgs = Array.from(collage.querySelectorAll('img'));
+        vider();
+        if (!imgs.length) return;
+        const fichiers = (await Promise.all(imgs.map(fichierDepuisImage))).filter(Boolean);
+        if (fichiers.length) { ajouter(fichiers, 'collee'); collage.blur(); } else alerter(PAS_DE_PHOTO);
+      });
+      collage.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' || ev.key === 'Enter') { ev.preventDefault(); collage.blur(); }
+      });
+      collage.addEventListener('drop', (ev) => {
+        const fichiers = Array.from((ev.dataTransfer && ev.dataTransfer.files) || []).filter(estImage);
+        ev.preventDefault();
+        if (fichiers.length) ajouter(fichiers, 'collee');
+      });
+      // Toucher la tuile : on essaie aussi de lire le presse-papier directement
+      if (navigator.clipboard && navigator.clipboard.read) {
+        collage.addEventListener('click', async () => {
+          alerter('');
+          let elements;
           try {
-            const b = await el.getType(type);
-            fichiers.push(new File([b], 'photo-collee.' + (type.split('/')[1] || 'png'), { type }));
-          } catch (e) { /* on passe */ }
-        }
-        if (!fichiers.length) { alerter(PAS_DE_PHOTO); return; }
-        ajouter(fichiers, 'collee');
-      });
+            elements = await navigator.clipboard.read();
+          } catch (e) {
+            if (!tactile) alerter(e && e.name === 'DataError' ? PAS_DE_PHOTO : 'Le navigateur n\'a pas laissé lire le presse-papier : fais Ctrl+V.');
+            return;
+          }
+          const fichiers = [];
+          for (const el of elements) {
+            const type = el.types.find((t) => /^image\//i.test(t));
+            if (!type) continue;
+            try {
+              const b = await el.getType(type);
+              fichiers.push(new File([b], 'photo-collee.' + (type.split('/')[1] || 'png'), { type }));
+            } catch (e) { /* on passe */ }
+          }
+          if (fichiers.length) { ajouter(fichiers, 'collee'); collage.blur(); } else if (!tactile) alerter(PAS_DE_PHOTO);
+        });
+      }
     }
     document.addEventListener('paste', (ev) => {
       const cible = ev.target;
-      const dansUnChamp = cible.closest && cible.closest('input[type="text"], input[type="url"], input[type="search"], input[type="number"], input:not([type]), textarea, [contenteditable]');
+      const dansLaZone = collage && collage.contains(cible);
+      const dansUnChamp = !dansLaZone && cible.closest && cible.closest('input[type="text"], input[type="url"], input[type="search"], input[type="number"], input:not([type]), textarea, [contenteditable]');
       const fichiers = Array.from((ev.clipboardData && ev.clipboardData.files) || []).filter(estImage);
       if (fichiers.length) {
         ev.preventDefault();
         ajouter(fichiers, 'collee');
+        if (dansLaZone) collage.blur();
         zone.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      } else if (!dansUnChamp || (boutonColler && boutonColler.contains(cible))) {
-        if (boutonColler && boutonColler.contains(cible)) ev.preventDefault();
+      } else if (dansLaZone) {
+        // Une image collée en HTML (<img src=…>) : on la laisse entrer, « input » la reprendra
+        const html = ev.clipboardData ? ev.clipboardData.getData('text/html') : '';
+        if (/<img\s/i.test(html)) return;
+        ev.preventDefault();
+        alerter(PAS_DE_PHOTO);
+      } else if (!dansUnChamp) {
         alerter(PAS_DE_PHOTO);
       }
     });

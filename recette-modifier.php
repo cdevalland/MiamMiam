@@ -324,9 +324,10 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
             <span>Ajouter des photos</span>
             <input type="file" name="photos[]" accept="image/*" multiple id="champ-photos">
           </label>
-          <div role="button" tabindex="0" class="photo photo--ajouter photo--coller" id="coller-photo" hidden>
-            <img src="assets/icones/couleur/presse-papiers.svg" alt="" width="40" height="40" contenteditable="false">
-            <span contenteditable="false">Coller une photo</span>
+          <div class="photo photo--ajouter photo--coller" id="coller-photo" hidden>
+            <img src="assets/icones/couleur/presse-papiers.svg" alt="" width="40" height="40">
+            <span class="photo__coller-titre">Coller une photo</span>
+            <div class="photo__collage" id="zone-collage" contenteditable="true" role="textbox" aria-label="Coller une photo ici" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
           </div>
         </div>
         <p class="petit" id="photos-info" role="status" hidden></p>
