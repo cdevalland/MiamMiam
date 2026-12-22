@@ -27,8 +27,28 @@ function sql_visible(array $moi): string
     return '(r.utilisateur_id = ' . (int) $moi['id'] . ' OR (a.partage = 1 AND r.privee = 0))';
 }
 
+/**
+ * Condition SQL « recette au planning de mon foyer » (alias r) : une recette privée ou non partagée d'un membre
+ * de mon foyer se lit tant qu'elle est au planning. Elle n'apparaît pas pour autant dans la liste des recettes.
+ */
+function sql_au_planning(array $moi): string
+{
+    static $pret = null;
+    if (!($pret ??= version_schema_base() >= 8)) {
+        return '(1 = 0)'; // tables pas encore créées (page Installation)
+    }
+    $m = table('foyers_membres');
+    return '(EXISTS (SELECT 1 FROM ' . table('planning_plats') . ' pp JOIN ' . table('planning_repas') . " pr ON pr.uid = pp.repas_uid
+        JOIN $m fm ON fm.foyer_id = pr.foyer_id AND fm.utilisateur_id = " . (int) $moi['id'] . "
+        JOIN $m fa ON fa.foyer_id = pr.foyer_id AND fa.utilisateur_id = r.utilisateur_id
+        WHERE pp.recette_id = r.id))";
+}
+
 function peut_modifier(array $recette, array $moi): bool
 {
+    if (!empty($recette['par_planning'])) {
+        return false; // lisible seulement grâce au planning du foyer : lecture seule
+    }
     return (int) $recette['utilisateur_id'] === $moi['id'] || $moi['role'] === 'admin';
 }
 
@@ -317,18 +337,25 @@ function etapes_analyser(?string $texte): array
 /* Lecture                                                             */
 /* ------------------------------------------------------------------ */
 
-/** Une recette visible par ce membre, avec auteur, libellés et photos ; null sinon. */
+/**
+ * Une recette lisible par ce membre, avec auteur, libellés et photos ; null sinon.
+ * « au_planning » : au planning de son foyer ; « par_planning » : lisible seulement pour cette raison.
+ */
 function recette_charger(int $id, array $moi): ?array
 {
     $st = bdd()->prepare(
-        'SELECT r.*, a.prenom AS auteur FROM ' . table('recettes') . ' r JOIN ' . table('utilisateurs') . ' a ON a.id = r.utilisateur_id
-          WHERE r.id = ? AND ' . sql_visible($moi)
+        'SELECT r.*, a.prenom AS auteur, ' . sql_visible($moi) . ' AS visible, ' . sql_au_planning($moi) . ' AS au_planning
+           FROM ' . table('recettes') . ' r JOIN ' . table('utilisateurs') . ' a ON a.id = r.utilisateur_id
+          WHERE r.id = ? HAVING visible = 1 OR au_planning = 1'
     );
     $st->execute([$id]);
     $r = $st->fetch();
     if (!$r) {
         return null;
     }
+    $r['au_planning'] = (bool) $r['au_planning'];
+    $r['par_planning'] = !$r['visible'];
+    unset($r['visible']);
     $r['id'] = (int) $r['id'];
     $r['utilisateur_id'] = (int) $r['utilisateur_id'];
     $r['portions'] = $r['portions'] === null ? null : (float) $r['portions'];

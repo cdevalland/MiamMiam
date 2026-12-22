@@ -10,7 +10,7 @@ $tuiles = [
     ['id' => 'cave',          'titre' => 'Cave',                     'icone' => 'cave',          'detail' => 'Les bouteilles de vin',             'bientot' => true],
     ['id' => 'congelateur',   'titre' => 'Congélateur',              'icone' => 'congelateur',   'detail' => 'Ce qu\'il y a au frais',            'bientot' => true],
     ['id' => 'garde-manger',  'titre' => 'Garde-manger',             'icone' => 'garde-manger',  'detail' => 'Les réserves du placard',           'bientot' => true],
-    ['id' => 'planification', 'titre' => 'Planification des repas', 'icone' => 'planification', 'detail' => 'Les menus de la semaine',           'bientot' => true],
+    ['id' => 'planification', 'titre' => 'Planification des repas', 'icone' => 'planification', 'detail' => 'Les menus de la semaine',           'bientot' => false],
 ];
 ?>
 <?php debut_page(); ?>

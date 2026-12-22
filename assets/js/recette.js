@@ -46,6 +46,7 @@
       q.textContent = nombre(q1 * k) + (q2 != null ? '-' + nombre(q2 * k) : '') + (q.dataset.u ? ' ' + q.dataset.u : '');
     });
   };
+  if (base && D.pour && D.pour !== base) { n = D.pour; majQuantites(); } // nombre de personnes prévu au planning
   if (base && $('moins')) {
     const pas = base >= 1 && Number.isInteger(base) ? 1 : base;
     $('moins').addEventListener('click', () => { if (n - pas >= pas * 0.999) { n = Math.round((n - pas) * 100) / 100; majQuantites(); } });
@@ -258,9 +259,9 @@
         privee.dataset.privee = p ? '1' : '0';
         privee.textContent = p ? 'Partager à nouveau cette recette' : 'Rendre cette recette privée';
         $('etiquette-privee').hidden = !p;
-        $('droits').textContent = p ? 'C\'est ta recette. Elle est privée : personne d\'autre ne la voit.' : 'C\'est ta recette, partagée avec la famille.';
+        $('droits').textContent = p ? D.droitsPrivee : 'C\'est ta recette, partagée avec la famille.';
         menu.open = false;
-        dire(p ? 'Recette privée : toi seul la vois.' : 'La famille voit de nouveau cette recette.');
+        dire(p ? 'Recette privée.' : 'La famille voit de nouveau cette recette.');
       }).catch((e) => dire(e.message));
     });
   }
