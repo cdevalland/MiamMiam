@@ -43,10 +43,14 @@ $libelles = array_filter([
 ]);
 $axes = array_filter(MM_GOUTS, fn($k) => $k !== 'tanins' || $v['couleur'] === 'rouge', ARRAY_FILTER_USE_KEY);
 
+$ia = explode(',', $v['propose_ia']);
+$parIA = fn(string $champ, string $quoi) => in_array($champ, $ia, true) ? '<p class="petit">' . $quoi . ' par l\'IA. <a class="lien" href="vin-modifier.php?id=' . $id . '#details">Corriger</a></p>' : '';
+
 debut_page(['titre' => 'Vin', 'onglet' => $titre . ' ' . ($v['millesime'] ?? ''), 'retour' => 'cave.php']);
 ?>
 <main class="page fiche">
   <?php if (isset($_GET['enregistre'])): ?><?= encadre('Vin enregistré.') ?><?php endif; ?>
+  <?php if (isset($_GET['photo'])): ?><?= encadre('La photo est dans la fiche.') ?><?php endif; ?>
   <?php if (!empty($_GET['photos'])): ?><?= encadre((string) $_GET['photos'], 'erreur') ?><?php endif; ?>
 
   <div class="fiche__barre fiche__barre--vin">
@@ -95,6 +99,7 @@ debut_page(['titre' => 'Vin', 'onglet' => $titre . ' ' . ($v['millesime'] ?? '')
         <span class="lib lib--grand" style="background: <?= e($couleur['fond']) ?>"><?= e($couleur['nom']) ?></span>
         <?php foreach ($libelles as $l): ?><span class="lib lib--grand"><?= e($l) ?></span><?php endforeach; ?>
       </div>
+      <?= $parIA('cepages', 'Cépages proposés') ?>
       <p class="vin__stock"><img src="assets/icones/couleur/foyer.svg" alt="" width="34" height="34"> <strong id="stock" aria-live="polite"></strong> <span class="petit">dans la cave du foyer</span></p>
       <div class="vin__actions">
         <button type="button" class="gros-bouton" id="ouvrir-sortie">Sortir une bouteille</button>
@@ -110,6 +115,7 @@ debut_page(['titre' => 'Vin', 'onglet' => $titre . ' ' . ($v['millesime'] ?? '')
       <p><?php if ($v['boire_de'] && $v['boire_a']): ?>À boire de <strong><?= $v['boire_de'] ?></strong> à <strong><?= $v['boire_a'] ?></strong>
         <?php elseif ($v['boire_de']): ?>À boire à partir de <strong><?= $v['boire_de'] ?></strong>
         <?php else: ?>À boire avant fin <strong><?= $v['boire_a'] ?></strong><?php endif; ?></p>
+      <?= $parIA('garde', 'Années proposées') ?>
     <?php else: ?>
       <p class="petit">Pas encore précisé. <a class="lien" href="vin-modifier.php?id=<?= $id ?>#garde">Indiquer les années</a></p>
     <?php endif; ?>
@@ -137,6 +143,7 @@ debut_page(['titre' => 'Vin', 'onglet' => $titre . ' ' . ($v['millesime'] ?? '')
         <div id="gout"></div>
         <?php if ($aromes): ?>
           <div class="bulles" aria-label="Arômes"><?php foreach ($aromes as $a): ?><span class="lib lib--grand lib--arome"><?= e($a) ?></span><?php endforeach; ?></div>
+          <?= $parIA('aromes', 'Arômes proposés') ?>
         <?php endif; ?>
         <p class="petit" id="gout-source"></p>
       </section>
@@ -146,6 +153,7 @@ debut_page(['titre' => 'Vin', 'onglet' => $titre . ' ' . ($v['millesime'] ?? '')
         <?php if ($plats): ?>
           <div class="bulles"><?php foreach ($plats as $p): ?><a class="bulle-fixe" href="recettes.php?q=<?= e(rawurlencode($p)) ?>"><?= e($p) ?></a><?php endforeach; ?></div>
           <p class="petit">Touche un plat pour le chercher dans nos recettes.</p>
+          <?= $parIA('plats', 'Plats proposés') ?>
         <?php else: ?>
           <p class="petit">Pas encore précisé. <a class="lien" href="vin-modifier.php?id=<?= $id ?>#accords">Ajouter des plats</a></p>
         <?php endif; ?>

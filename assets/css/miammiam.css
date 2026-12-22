@@ -977,7 +977,10 @@ button.bouton-flottant { border: 0; cursor: pointer; }
 .fenetre__pied--ligne .gros-bouton { flex: 1; }
 .choix-ajout { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 18px; border: 0; border-radius: 24px; background: var(--carte); box-shadow: 0 5px 0 var(--trait); color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .choix-ajout strong { display: flex; align-items: center; gap: 9px; font-size: 20px; }
-.choix-ajout--bientot { background: #f8f4f1; color: var(--doux); }
+details.choix-ajout { display: block; }
+.choix-ajout summary { display: flex; flex-direction: column; gap: 6px; list-style: none; cursor: pointer; }
+.choix-ajout summary::-webkit-details-marker { display: none; }
+.choix-ajout ol { margin: 12px 0 0; padding: 12px 0 0 24px; border-top: 1px dashed #ecd5c8; display: grid; gap: 8px; cursor: auto; }
 
 /* Fiche d'un vin */
 .vin__tete { display: flex; gap: 26px; align-items: flex-start; }
@@ -991,6 +994,7 @@ button.bouton-flottant { border: 0; cursor: pointer; }
 .vin__infos h1 { margin: 0; font-size: clamp(28px, 5vw, 40px); overflow-wrap: anywhere; }
 .vin__cuvee { margin: 4px 0 0; font-size: 21px; font-weight: 500; }
 .vin__app { margin: 4px 0 0; font-size: 19px; color: var(--doux); }
+.vin__infos > .petit { margin: -6px 0 0; }
 .vin__stock { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin: 0; }
 .vin__stock strong { font-size: 24px; }
 .vin__actions { display: flex; flex-wrap: wrap; gap: 14px 12px; }

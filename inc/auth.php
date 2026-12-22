@@ -199,7 +199,7 @@ function apres_connexion(): never
     $retour = (string) ($_COOKIE['miammiam_retour'] ?? '');
     if ($retour !== '') {
         poser_cookie('miammiam_retour', '', -1);
-        if (preg_match('/^(?:autoriser\.php\?[A-Za-z0-9%&=._~+:\/-]{1,3000}|photo-page\.php\?id=\d{1,10})$/D', $retour)) {
+        if (preg_match('/^(?:autoriser\.php\?[A-Za-z0-9%&=._~+:\/-]{1,3000}|photo-(?:page|vin)\.php\?id=\d{1,10})$/D', $retour)) {
             aller($retour);
         }
     }
