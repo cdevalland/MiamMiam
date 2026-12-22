@@ -289,3 +289,4 @@ la partie correspondante existera.
 | 22/12/2026 | Courses : le nom d'un article se change dans sa fenêtre « ··· ». Rien à faire sur le serveur. |
 | 22/12/2026 | Étape 10 de la base : cave à vin du foyer (tables `mm_vins`, `mm_vins_photos`, `mm_vins_avis`, `mm_vins_mouvements`, `mm_vins_textes`), pages `cave.php`, `vin.php` et `vin-modifier.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 22/12/2026 | Étape 11 de la base : le connecteur IA gère la cave (`inc/connecteur-cave.php`, `photo-vin.php`). **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
+| 23/12/2026 | Étape 12 de la base : plan de la cave (tables `mm_vins_lieux` et `mm_vins_places`), page `cave-plan.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |

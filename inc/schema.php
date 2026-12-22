@@ -489,6 +489,35 @@ function etapes_schema(): array
                 "ALTER TABLE {p}vins ADD COLUMN propose_ia VARCHAR(120) NOT NULL DEFAULT ''",
             ],
         ],
+
+        12 => [
+            'titre' => 'Cave : plan des emplacements',
+            'sql'   => [
+                // casiers : [[colonnes, rangées], …] en JSON, de gauche à droite (voir inc/cave-plan.php)
+                "CREATE TABLE IF NOT EXISTS {p}vins_lieux (
+                    id       INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    foyer_id INT UNSIGNED NOT NULL,
+                    lettre   CHAR(1) NOT NULL,
+                    nom      VARCHAR(60) NOT NULL DEFAULT '',
+                    casiers  VARCHAR(500) NOT NULL,
+                    cree_le  DATETIME NOT NULL,
+                    UNIQUE KEY lettre (foyer_id, lettre),
+                    CONSTRAINT {p}vl_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Une ligne = une bouteille rangée. Celles qui n'ont pas de ligne sont « à ranger ».
+                "CREATE TABLE IF NOT EXISTS {p}vins_places (
+                    lieu_id INT UNSIGNED NOT NULL,
+                    rangee  TINYINT UNSIGNED NOT NULL,
+                    colonne SMALLINT UNSIGNED NOT NULL,
+                    vin_id  INT UNSIGNED NOT NULL,
+                    PRIMARY KEY (lieu_id, rangee, colonne),
+                    KEY vin (vin_id),
+                    CONSTRAINT {p}vl_lieu FOREIGN KEY (lieu_id) REFERENCES {p}vins_lieux (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}vl_vin FOREIGN KEY (vin_id) REFERENCES {p}vins (id) ON DELETE CASCADE
+                ) $moteur",
+            ],
+        ],
     ];
 }
 

@@ -1051,3 +1051,93 @@ details.choix-ajout { display: block; }
 .avis-sortie { display: grid; gap: 4px; padding: 16px 18px; border-radius: 24px; background: var(--carte); }
 .champ input[type=date] { font: inherit; font-weight: 400; color: inherit; width: 100%; min-height: 50px; padding: 10px 16px; border: 2px solid var(--trait); border-radius: 16px; background: #fff; }
 .rangee--deux { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+
+/* Plan de la cave */
+.onglets { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #f6ece6; flex: none; }
+.onglets a { min-height: 44px; padding: 4px 22px; border-radius: 999px; display: flex; align-items: center; font-weight: 600; color: var(--doux); text-decoration: none; }
+.onglets a[aria-current] { background: #fff; color: var(--encre); box-shadow: 0 3px 0 #e2d4cc; }
+.plan-filtres { margin: 14px 0 18px; }
+.a-ranger { padding: 16px 18px 12px; margin-bottom: 18px; border-radius: 24px; background: #fff3cf; box-shadow: 0 5px 0 #f0dc9f; }
+.a-ranger h2 { margin: 0 0 8px; font-size: 20px; }
+.a-ranger__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 0 24px; max-height: 270px; overflow-y: auto; }
+.a-ranger__vin { display: flex; align-items: center; gap: 12px; padding: 10px 4px 12px 0; border-top: 1px dashed #e5cf8f; }
+.a-ranger__vin > span:nth-child(2) { flex: 1; display: grid; overflow-wrap: anywhere; }
+.a-ranger__vin strong { font-weight: 600; line-height: 1.25; }
+.plan-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.plan-barre #resume { margin-left: auto; }
+.plan-zoom { display: none; }
+#plan-zone { scroll-margin-top: 12px; }
+.plan-cadre { overflow-x: auto; border-radius: 24px; background: var(--carte); box-shadow: 0 5px 0 var(--trait); padding: 0 14px 16px 0; }
+.plan { --c: 46px; display: flex; gap: 12px; width: max-content; margin: 0 auto; }
+.plan__rangs { position: sticky; left: 0; z-index: 3; padding: 0 4px 0 10px; background: var(--carte); border-right: 2px solid var(--trait); }
+.plan__rangs span, .plan__cols span { display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; color: var(--doux); }
+.plan__rangs span { width: 28px; height: var(--c); }
+.plan__rangs span:first-child, .plan__cols span { height: 36px; }
+.plan__cols { display: flex; padding-left: 4px; }
+.plan__cols span { width: var(--c); }
+.casier { width: max-content; border: solid #5b4a42; border-width: 0 4px 4px; border-radius: 4px; }
+.casier__rang { display: flex; }
+.place { position: relative; flex: none; width: var(--c); height: var(--c); padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.place::before { content: ""; position: absolute; inset: 8% 4% 6%; border-radius: 50%; border: 3px solid transparent; border-bottom-color: #cbb8ac; }
+.place__b { position: relative; top: 2%; flex: none; width: 76%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #0003; box-shadow: inset 0 0 0 3px #fff5; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+.place__b--rouge { background: #a3223c; color: #fff; }
+.place__b--blanc { background: #f0d96b; }
+.place__b--rose { background: #f3a5a5; }
+.place__b--bulles { background: #3f7d5a; color: #fff; }
+.place__b--moelleux { background: #d98f22; }
+.place--visee .place__b { outline: 4px solid var(--jaune); outline-offset: 1px; border-color: var(--encre); }
+.place--marquee .place__b { outline: 4px solid #3aa66a; outline-offset: 1px; }
+.place--pale .place__b { opacity: .16; }
+.place--libre::after { content: ""; width: 62%; height: 62%; border-radius: 50%; border: 2px dashed #3aa66a; background: #e3f6ec; }
+.plan-panneau { position: sticky; bottom: 12px; z-index: 9; max-width: 760px; margin: 16px auto 0; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 12px; background: #fff; border: 2px solid var(--trait); border-radius: 24px; box-shadow: 0 10px 30px #0003; }
+.plan-panneau[hidden] { display: none; }
+.plan-panneau__tete { display: flex; align-items: center; gap: 12px; }
+.plan-panneau__tete > span:not(.coord) { flex: 1; display: grid; overflow-wrap: anywhere; }
+.plan-panneau__tete strong { font-size: 19px; line-height: 1.25; }
+.plan-panneau__actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.plan-panneau__choix { max-height: 190px; overflow-y: auto; }
+.plan-panneau__choix .bulle { text-align: left; }
+.coord { flex: none; padding: 4px 12px; border-radius: 12px; background: var(--encre); color: #fff; font-size: 18px; font-weight: 700; white-space: nowrap; text-decoration: none; }
+a.coord, button.coord { min-height: 44px; display: inline-flex; align-items: center; border: 0; }
+button.coord { background: #f6ece6; color: var(--encre); cursor: pointer; }
+button.coord[aria-pressed=true] { background: var(--encre); color: #fff; }
+.casiers-regles { display: grid; gap: 12px; }
+.casier-regle { display: grid; gap: 8px; padding: 12px 16px 14px; border-radius: 20px; background: var(--carte); }
+.casier-regle__tete { display: flex; align-items: center; min-height: 44px; }
+.casier-regle h3 { margin: 0 auto 0 0; font-size: 18px; }
+.casier-regle .fermer { background: #fff; }
+.casier-regle .fermer[aria-disabled] { opacity: .4; }
+.fenetre__corps > .mini { justify-self: start; align-self: flex-start; }
+.plan-total { margin: 0; font-weight: 600; }
+.plan-supprimer summary { list-style: none; width: max-content; }
+.plan-supprimer summary::-webkit-details-marker { display: none; }
+/* Le bas de l'écran est pris par le panneau : les messages passent en haut */
+.page-plan .message { top: calc(16px + env(safe-area-inset-top)); bottom: auto; }
+@media (max-width: 900px) {
+  .plan-zoom { display: inline-flex; }
+  .plan { margin: 0; }
+  .plan--tout { --c: max(9px, calc((100vw - 82px - var(--k) * 8px) / var(--n))); gap: 4px; }
+  .plan--tout .place__b { font-size: 0; border-width: 1px; box-shadow: none; }
+  .plan--tout .place::before { border-width: 1px; }
+  .plan--tout .casier { border-width: 0 2px 2px; }
+  .plan--tout .plan__cols { padding-left: 2px; }
+  .plan--tout .plan__cols span { font-size: 9px; }
+  .plan--tout .plan__rangs { padding-left: 4px; }
+  .plan--tout .plan__rangs span { width: 16px; font-size: 10px; }
+  .plan--tout .place--visee .place__b, .plan--tout .place--marquee .place__b { outline-width: 2px; outline-offset: 0; }
+}
+@media (max-width: 640px) {
+  .plan:not(.plan--tout) { --c: 42px; }
+  .plan-filtres { flex-wrap: nowrap; overflow-x: auto; margin-right: -20px; padding: 0 20px 5px 0; }
+  .plan-filtres .bulle { flex: none; }
+  .plan-barre #resume { flex: 1 1 100%; margin: 0; }
+  .a-ranger__liste { max-height: 200px; }
+  .plan-panneau { bottom: 8px; margin: 12px -8px 0; }
+  .plan-panneau__actions .gros-bouton { flex: 1 1 100%; }
+}
+
+/* Places d'un vin, sur sa fiche */
+.carte-vin[hidden], .carte-vin .bulles[hidden], .vin__a-ranger[hidden], .quelles[hidden] { display: none; }
+.vin__a-ranger { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.quelles { display: grid; gap: 8px; }
+.quelles .bulles { max-height: 160px; overflow-y: auto; }

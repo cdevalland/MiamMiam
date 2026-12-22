@@ -1,6 +1,6 @@
 <?php
 /*
- * Outils du connecteur IA pour la cave : chercher, ajouter des vins, sortir des bouteilles.
+ * Outils du connecteur IA pour la cave : chercher, ajouter des vins, ranger et sortir des bouteilles.
  * L'IA complète les champs vides d'une fiche, mais ne remplace jamais ce qui y est déjà écrit.
  */
 
@@ -19,12 +19,12 @@ function outils_cave(): array
         [
             'name'        => 'chercher_vins',
             'title'       => 'Chercher dans la cave',
-            'description' => 'Donne les vins de la cave du foyer : numéro, bouteilles restantes, quand les boire, goût, plats conseillés, adresse. '
+            'description' => 'Donne les vins de la cave du foyer : numéro, bouteilles restantes, quand les boire, goût, plats conseillés, places sur le plan, adresse. '
                 . 'Sans « recherche » : toute la cave.',
             'inputSchema' => [
                 'type'       => 'object',
                 'properties' => [
-                    'recherche' => $texte('Un ou plusieurs mots (domaine, appellation, année, couleur, cépage…) ; tous doivent être présents. Vide : tous les vins.'),
+                    'recherche' => $texte('Un ou plusieurs mots (domaine, appellation, année, couleur, cépage…), ou une place (« A5-6 ») ; tous doivent être présents. Vide : tous les vins.'),
                     'epuises'   => ['type' => 'boolean', 'description' => 'Vrai pour voir aussi les vins dont il ne reste rien. Toujours le cas quand « recherche » est donnée.'],
                 ],
             ],
@@ -86,6 +86,24 @@ function outils_cave(): array
             'annotations' => $ecriture,
         ],
         [
+            'name'        => 'ranger_bouteilles',
+            'title'       => 'Ranger des bouteilles',
+            'description' => 'Note la place de bouteilles déjà dans la cave, ou les déplace. Une place s\'écrit « A5-6 » : emplacement A, rangée 5 depuis le haut, colonne 6 depuis la gauche. '
+                . 'Donne « places », ou « a_partir_de » pour remplir les places libres à la suite. Ne choisis jamais une place toi-même : c\'est la personne qui dit où elle a mis la bouteille.',
+            'inputSchema' => [
+                'type'       => 'object',
+                'properties' => [
+                    'id'          => $entier(1, 4294967295, 'Numéro du vin, donné par chercher_vins.'),
+                    'places'      => $liste('Une place par bouteille : « A5-6 », « A5-7 ».'),
+                    'a_partir_de' => $texte('Première place ; les suivantes se remplissent de gauche à droite, puis à la rangée du dessous.'),
+                    'nombre'      => $entier(1, 999, 'Avec « a_partir_de » : combien de bouteilles. Toutes celles à ranger si absent.'),
+                    'deplacer_de' => $texte('Pour déplacer une bouteille déjà rangée : sa place actuelle. « places » donne alors la nouvelle. Si elle est prise, les deux bouteilles s\'échangent.'),
+                ],
+                'required'   => ['id'],
+            ],
+            'annotations' => $ecriture,
+        ],
+        [
             'name'        => 'sortir_bouteilles',
             'title'       => 'Sortir des bouteilles',
             'description' => 'Note qu\'une ou plusieurs bouteilles d\'un vin ont été bues, offertes ou cassées. La fiche est gardée.',
@@ -95,6 +113,8 @@ function outils_cave(): array
                     'id'      => $entier(1, 4294967295, 'Numéro du vin, donné par chercher_vins.'),
                     'nombre'  => $entier(1, 999, 'Nombre de bouteilles. 1 par défaut.'),
                     'raison'  => ['type' => 'string', 'enum' => array_keys(MM_RAISONS), 'description' => '« bue » par défaut ; « cassee » vaut aussi pour une bouteille bouchonnée.'],
+                    'places'  => $liste('Places des bouteilles sorties (« A5-6 »), pour un vin rangé sur le plan.'),
+                    'place_inconnue' => ['type' => 'boolean', 'description' => 'Vrai seulement si la personne ne sait pas de quelle place vient la bouteille.'],
                     'jour'    => $jour,
                     'note'    => $entier(1, 5, 'Nombre d\'étoiles, seulement si la personne en donne une.'),
                     'en_plus' => ['type' => 'boolean', 'description' => 'Vrai seulement si MiamMiam a répondu que cette sortie vient déjà d\'être notée et que la personne confirme que c\'en est une autre.'],
@@ -127,11 +147,19 @@ function outil_chercher_vins(array $a, array $moi): string
     $mots = is_string($q) ? preg_split('/[\s,]+/u', sans_accents(mb_substr($q, 0, 200)), -1, PREG_SPLIT_NO_EMPTY) : [];
     $r = [];
     $epuises = 0;
+    $places = [];
+    foreach (cave_places(foyer_de($moi['id'])) as $p => $vinId) {
+        $places[$vinId][] = $p;
+    }
+    // « A5-6 » : le vin rangé à cette place
+    $ici = is_string($q) && ($p = place_lire($q)) ? "$p[0]$p[1]-$p[2]" : null;
+    $mots = $ici ? [$ici] : $mots;
     foreach (cave_vins(foyer_de($moi['id']), $moi['id']) as $v) {
         $couleur = MM_COULEURS_VIN[$v['couleur']]['nom'];
         $tout = sans_accents(implode(' ', [$v['domaine'], $v['cuvee'], $v['appellation'], $v['region'], $v['pays'], $v['millesime'], $couleur, $v['cepages'], $v['plats'], $v['aromes']]));
+        $la = $places[$v['id']] ?? [];
         foreach ($mots as $m) {
-            if (!str_contains($tout, $m)) {
+            if ($ici ? !in_array($ici, $la, true) : !str_contains($tout, $m)) {
                 continue 2;
             }
         }
@@ -146,7 +174,7 @@ function outil_chercher_vins(array $a, array $moi): string
             }
         }
         $r[] = "- n° {$v['id']} : " . implode(' ; ', array_filter([
-            vin_nom_complet($v), $couleur, $v['region'], $v['stock'] . ' bouteille' . ($v['stock'] > 1 ? 's' : ''), $v['stock'] > 0 ? vin_quand($v) : '',
+            vin_nom_complet($v), $couleur, $v['region'], $v['stock'] . ' bouteille' . ($v['stock'] > 1 ? 's' : ''), $v['stock'] > 0 ? vin_quand($v) : '', places_texte($v['stock'], $la),
             $v['boire_de'] || $v['boire_a'] ? 'garde ' . ($v['boire_de'] ?: '?') . '-' . ($v['boire_a'] ?: '?') : '',
             $v['cepages'], implode(', ', $gout), $v['plats'] === '' ? '' : 'plats : ' . $v['plats'],
             $v['note'] ? "ma note {$v['note']}/5" : '', $v['favori'] ? 'favori' : '', url_site() . 'vin.php?id=' . $v['id'],
@@ -154,7 +182,7 @@ function outil_chercher_vins(array $a, array $moi): string
     }
     $n = count($r);
     if (!$n) {
-        return $mots ? 'Aucun vin ne correspond dans la cave.' : 'Il n\'y a aucune bouteille dans la cave.';
+        return $ici ? "Il n'y a pas de bouteille en $ici." : ($mots ? 'Aucun vin ne correspond dans la cave.' : 'Il n\'y a aucune bouteille dans la cave.');
     }
     return ($n > 200 ? "$n vins, voici les 200 premiers :" : "$n vin" . ($n > 1 ? 's' : '') . ' :') . "\n" . implode("\n", array_slice($r, 0, 200))
         . ($epuises ? "\n($epuises vin" . ($epuises > 1 ? 's épuisés non affichés' : ' épuisé non affiché') . '.)' : '');
@@ -387,6 +415,61 @@ function vin_ajouter_ia(array $x, array $achat, int $foyer, array $moi, int $ava
         . ($proches && !$deja ? "\nAttention, vin proche déjà dans la cave : " . implode(', ', $proches) . '. Signale-le à la personne : c\'est peut-être le même.' : '');
 }
 
+/** « places : A5-6, A5-7 ; 2 à ranger », ou '' si rien n'est sur le plan. */
+function places_texte(int $stock, array $places): string
+{
+    $reste = $stock - count($places);
+    return $places ? (count($places) > 1 ? 'places : ' : 'place : ') . implode(', ', $places) . ($reste > 0 ? " ($reste à ranger)" : '') : '';
+}
+
+function liste_places(mixed $x): array
+{
+    if (!is_array($x) || !array_is_list($x) || array_filter($x, fn($p) => !place_lire($p))) {
+        throw new RuntimeException('Une place s\'écrit comme A5-6 : emplacement A, rangée 5, colonne 6.');
+    }
+    return array_map(function ($p) {
+        [$l, $r, $c] = place_lire($p);
+        return "$l$r-$c";
+    }, $x);
+}
+
+function outil_ranger_bouteilles(array $a, array $moi): string
+{
+    cave_prete();
+    $v = vin_charger((int) ($a['id'] ?? 0), $moi);
+    if (!$v) {
+        throw new RuntimeException('Ce vin n\'est pas dans la cave. Utilise chercher_vins pour trouver son numéro.');
+    }
+    $foyer = $v['foyer_id'];
+    if (!cave_lieux($foyer)) {
+        throw new RuntimeException('Le plan de la cave n\'est pas encore dessiné : la personne peut le faire sur ' . url_site() . 'cave-plan.php.');
+    }
+    $places = liste_places($a['places'] ?? []);
+    $de = $a['deplacer_de'] ?? '';
+    $debut = $a['a_partir_de'] ?? '';
+    if ($de !== '') {
+        if (count($places) !== 1) {
+            throw new RuntimeException('Pour déplacer une bouteille, donne une seule nouvelle place dans « places ».');
+        }
+        en_transaction(fn() => plan_deplacer($foyer, liste_places([$de])[0], $places[0], $v['id']));
+    } else {
+        en_transaction(function () use ($foyer, $v, $places, $debut, $a): void {
+            plan_verrouiller($foyer);
+            if (!$places) {
+                if ($debut === '') {
+                    throw new RuntimeException('Donne « places » ou « a_partir_de ».');
+                }
+                $reste = $v['stock'] - count(cave_places($foyer, $v['id']));
+                $nombre = filter_var($a['nombre'] ?? $reste, FILTER_VALIDATE_INT);
+                $places = places_a_la_suite($foyer, liste_places([$debut])[0], max(0, min(999, (int) $nombre)));
+            }
+            plan_poser($foyer, $v['id'], $places);
+        });
+    }
+    return 'C\'est rangé. ' . vin_nom_complet($v) . ' : ' . places_texte($v['stock'], array_keys(cave_places($foyer, $v['id'])))
+        . ".\nPlan : " . url_site() . 'cave-plan.php?vin=' . $v['id'];
+}
+
 function outil_sortir_bouteilles(array $a, array $moi): string
 {
     cave_prete();
@@ -398,11 +481,23 @@ function outil_sortir_bouteilles(array $a, array $moi): string
     if ($note !== null && filter_var($note, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]) === false) {
         throw new RuntimeException('« note » doit aller de 1 à 5.');
     }
-    $d = ['nombre' => $a['nombre'] ?? 1, 'raison' => is_string($a['raison'] ?? null) ? $a['raison'] : 'bue', 'jour' => is_string($a['jour'] ?? null) ? $a['jour'] : ''];
+    $d = ['nombre' => $a['nombre'] ?? 1, 'raison' => is_string($a['raison'] ?? null) ? $a['raison'] : 'bue', 'jour' => is_string($a['jour'] ?? null) ? $a['jour'] : '',
+        'places' => liste_places($a['places'] ?? [])];
+    if (!empty($a['place_inconnue'])) {
+        unset($d['places']);
+    }
     $double = en_transaction(function () use ($v, $moi, $d, $a, $note): bool {
         vin_stock_verrouille($v['id']); // une demande renvoyée en double attend la première
         if (empty($a['en_plus']) && mouvement_deja_note($v['id'], $moi['id'], 'sortie', $d, PHP_INT_MAX)) {
             return true;
+        }
+        // Des bouteilles rangées et d'autres pas : la personne doit dire laquelle elle a prise
+        $la = array_keys(cave_places($v['foyer_id'], $v['id']));
+        if (isset($d['places']) && !$d['places'] && $la && count($la) < $v['stock'] && (int) $d['nombre'] < $v['stock']) {
+            throw new RuntimeException('Demande à la personne quelle bouteille elle a prise : ' . implode(', ', $la) . ', ou une bouteille pas encore rangée. Si elle ne sait pas, mets « place_inconnue ».');
+        }
+        if (isset($d['places']) && (int) $d['nombre'] === $v['stock']) {
+            $d['places'] = $la; // toutes
         }
         vin_bouger($v['id'], $moi, 'sortie', $d);
         if ($note !== null) {

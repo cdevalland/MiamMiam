@@ -35,6 +35,7 @@ debut_page(['titre' => 'Cave', 'retour' => './', 'classe' => 'page-cave']);
   <?php if (isset($_GET['supprime'])): ?><?= encadre('Fiche supprimée.') ?><?php endif; ?>
 
   <div class="recherche-barre">
+    <nav class="onglets" aria-label="Cave"><a href="cave.php" aria-current="page">Vins</a><a href="cave-plan.php">Plan</a></nav>
     <label class="recherche">
       <img src="assets/icones/couleur/loupe.svg" alt="" width="24" height="24">
       <span class="visuellement-cache">Rechercher un vin</span>

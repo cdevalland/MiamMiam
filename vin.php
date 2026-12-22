@@ -108,6 +108,12 @@ debut_page(['titre' => 'Vin', 'onglet' => $titre . ' ' . ($v['millesime'] ?? '')
     </div>
   </section>
 
+  <section class="carte-blanche carte-blanche--gauche carte-vin" id="ou" hidden>
+    <div class="carte-vin__tete"><img src="assets/icones/couleur/loupe.svg" alt="" width="30" height="30"><h2>Où est-il ?</h2><a class="mini" id="ou-plan" href="cave-plan.php?vin=<?= $id ?>">Voir sur le plan</a></div>
+    <div class="bulles" id="ou-places"></div>
+    <p class="vin__a-ranger" id="ou-ranger"><span></span> <a class="mini mini--noir" href="cave-plan.php?ranger=<?= $id ?>">Ranger</a></p>
+  </section>
+
   <section class="carte-blanche carte-blanche--gauche carte-vin">
     <div class="carte-vin__tete"><img src="assets/icones/couleur/minuteur.svg" alt="" width="30" height="30"><h2>Quand le boire ?</h2><span class="lib lib--grand" id="etat" hidden></span></div>
     <?php if ($v['boire_de'] || $v['boire_a']): ?>
@@ -197,6 +203,7 @@ debut_page(['titre' => 'Vin', 'onglet' => $titre . ' ' . ($v['millesime'] ?? '')
     <div class="fenetre__corps fenetre__corps--options">
       <p class="fenetre__rappel"><strong><?= e($titre) ?></strong> · <?= e($sousTitre) ?></p>
       <div class="combien"><span>Combien ?</span><button type="button" class="fermer" data-pas="-1" aria-label="Une de moins">−</button><output data-nombre></output><button type="button" class="fermer" data-pas="1" aria-label="Une de plus">+</button></div>
+      <div class="quelles" id="quelles" hidden><strong>Laquelle prends-tu ?</strong><div class="bulles"></div></div>
       <div class="bulles" id="raisons"></div>
       <div class="avis-sortie" id="avis-sortie"><strong>Alors, il était comment ?</strong><span class="etoiles-boutons" id="etoiles-sortie"></span><span class="petit">Facultatif, tu pourras noter plus tard.</span></div>
       <label class="champ"><span>Date</span><input type="date" name="jour" max="<?= date('Y-m-d') ?>"></label>
@@ -225,7 +232,7 @@ debut_page(['titre' => 'Vin', 'onglet' => $titre . ' ' . ($v['millesime'] ?? '')
 </div>
 
 <script id="donnees-vin" type="application/json"><?= json_encode(vin_etat($v) + [
-    'an' => (int) date('Y'), 'jour' => date('Y-m-d'), 'mil' => $v['millesime'], 'de' => $v['boire_de'], 'a' => $v['boire_a'],
+    'plan' => (bool) cave_lieux($v['foyer_id']), 'an' => (int) date('Y'), 'jour' => date('Y-m-d'), 'mil' => $v['millesime'], 'de' => $v['boire_de'], 'a' => $v['boire_a'],
     'axes' => $axes, 'gout' => array_intersect_key($v, $axes), 'gout_source' => $v['gout_source'], 'prenom' => $moi['prenom'], 'raisons' => MM_RAISONS,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <?php fin_page(['js' => ['js/cave-commun.js', 'js/vin.js', 'js/visionneuse.js']]); ?>
