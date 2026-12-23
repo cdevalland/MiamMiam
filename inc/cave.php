@@ -282,11 +282,8 @@ function vin_quand(array $v): string
 /* Changer la cave                                                     */
 /* ------------------------------------------------------------------ */
 
-/**
- * Note une entrée ou une sortie. Lève une RuntimeException avec un message lisible si c'est impossible.
- * Pour une entrée : prix, vendeur (son contact est créé s'il est nouveau). Pour une sortie : raison, et places (« A5-6 »…) des bouteilles prises.
- */
-function vin_bouger(int $vinId, array $moi, string $sens, array $d): void
+/** Nombre, jour, prix et vendeur d'une entrée ou d'une sortie ; prix et vendeur : pour une entrée seulement. */
+function mouvement_lire(string $sens, array $d): array
 {
     $nombre = filter_var($d['nombre'] ?? null, FILTER_VALIDATE_INT);
     if (!$nombre || $nombre < 1 || $nombre > 999) {
@@ -300,11 +297,20 @@ function vin_bouger(int $vinId, array $moi, string $sens, array $d): void
     if ($prix === false) {
         throw new RuntimeException('Le prix n\'est pas compris : écris par exemple 12,50.');
     }
+    return [$nombre, $jour, $prix, $sens === 'entree' ? vendeur_lire((string) ($d['vendeur'] ?? '')) : ''];
+}
+
+/**
+ * Note une entrée ou une sortie. Lève une RuntimeException avec un message lisible si c'est impossible.
+ * Pour une entrée : prix, vendeur (son contact est créé s'il est nouveau). Pour une sortie : raison, et places (« A5-6 »…) des bouteilles prises.
+ */
+function vin_bouger(int $vinId, array $moi, string $sens, array $d): void
+{
+    [$nombre, $jour, $prix, $vendeur] = mouvement_lire($sens, $d);
     $raison = $sens === 'sortie' ? (string) ($d['raison'] ?? 'bue') : '';
     if ($sens === 'sortie' && !isset(MM_RAISONS[$raison])) {
         throw new RuntimeException('Raison de sortie inconnue.');
     }
-    $vendeur = $sens === 'entree' ? vendeur_lire((string) ($d['vendeur'] ?? '')) : '';
     if ($sens === 'sortie') {
         $reste = vin_stock_verrouille($vinId) - $nombre;
         if ($reste < 0) {
@@ -324,6 +330,29 @@ function vin_stock_verrouille(int $vinId): int
     $st = bdd()->prepare('SELECT sens, nombre FROM ' . table('vins_mouvements') . ' WHERE vin_id = ? FOR UPDATE');
     $st->execute([$vinId]);
     return array_sum(array_map(fn($m) => $m['sens'] === 'entree' ? (int) $m['nombre'] : -(int) $m['nombre'], $st->fetchAll()));
+}
+
+/** Corrige un achat déjà noté : nombre, prix, vendeur (son contact est créé s'il est nouveau), date. À appeler dans une transaction. */
+function vin_modifier_achat(int $vinId, int $mouvementId, int $foyerId, array $d): void
+{
+    [$nombre, $jour, $prix, $vendeur] = mouvement_lire('entree', $d);
+    $stock = vin_stock_verrouille($vinId);
+    $st = bdd()->prepare('SELECT nombre FROM ' . table('vins_mouvements') . ' WHERE id = ? AND vin_id = ? AND sens = \'entree\'');
+    $st->execute([$mouvementId, $vinId]);
+    $avant = $st->fetchColumn();
+    if ($avant === false) {
+        throw new RuntimeException('Cet achat n\'existe plus. Recharge la page.');
+    }
+    $enMoins = (int) $avant - $nombre;
+    if ($enMoins > $stock) {
+        throw new RuntimeException('Impossible : une partie de ces bouteilles est déjà sortie. Efface d\'abord les sorties.');
+    }
+    $contact = $vendeur === '' ? null : contact_nomme($foyerId, $vendeur);
+    bdd()->prepare('UPDATE ' . table('vins_mouvements') . ' SET nombre = ?, jour = ?, prix = ?, vendeur = ?, contact_id = ? WHERE id = ?')
+        ->execute([$nombre, $jour, $prix, $vendeur, $contact, $mouvementId]);
+    if ($enMoins > 0) {
+        plan_sortir($foyerId, $vinId, $enMoins, $stock - $enMoins, null);
+    }
 }
 
 /** Efface une ligne de l'historique (erreur de saisie). */

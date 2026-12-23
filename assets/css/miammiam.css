@@ -1041,6 +1041,7 @@ details.choix-ajout { display: block; }
 .mouvement summary > span:first-of-type { flex: 1; overflow-wrap: anywhere; }
 .mouvement summary .petit { white-space: nowrap; }
 .mouvement p { margin: 0 0 6px 44px; }
+.mouvement__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .mouvement__plus, .mouvement__moins { min-width: 34px; color: #23784a; }
 .mouvement__moins { color: var(--tomate-ombre); }
 .fenetre__rappel { margin: 0; }

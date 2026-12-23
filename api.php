@@ -13,6 +13,7 @@
  *   action=planning : applique des changements au planning du foyer et renvoie son état
  *   action=cave-avis        : ma note, mon favori ou mon commentaire sur un vin
  *   action=cave-mouvement   : entrée ou sortie de bouteilles
+ *   action=cave-achat       : corriger un achat (nombre, prix, vendeur, date)
  *   action=cave-annuler     : efface une ligne de l'historique d'un vin
  *   action=cave-plan       : range, déplace ou change les emplacements, et renvoie le plan
  *   action=cave-contact    : crée, modifie, supprime ou réunit des contacts
@@ -101,6 +102,7 @@ switch ($action) {
 
     case 'cave-avis':
     case 'cave-mouvement':
+    case 'cave-achat':
     case 'cave-annuler':
     case 'cave-gout':
         if (!schema_a_jour()) {
@@ -130,6 +132,8 @@ switch ($action) {
                     }
                 } elseif ($action === 'cave-mouvement') {
                     vin_bouger($vin['id'], $moi, ($corps['sens'] ?? '') === 'entree' ? 'entree' : 'sortie', $corps);
+                } elseif ($action === 'cave-achat') {
+                    vin_modifier_achat($vin['id'], (int) ($corps['mouvement'] ?? 0), $vin['foyer_id'], $corps);
                 } elseif ($action === 'cave-annuler') {
                     vin_annuler_mouvement($vin['id'], (int) ($corps['mouvement'] ?? 0), $vin['foyer_id']);
                 } else {
