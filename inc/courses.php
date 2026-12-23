@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/planning.php';
 require_once __DIR__ . '/cave.php';
+require_once __DIR__ . '/reserves.php';
 
 const MM_RAYONS = ['legumes', 'viande', 'poisson', 'cremerie', 'pain', 'conserve', 'sale', 'sucre', 'boisson', 'surgele', 'maison', 'autre'];
 const MM_ICONES_LISTE = ['panier', 'tente', 'sapin', 'gateau'];
@@ -106,7 +107,7 @@ function foyer_autres(int $foyerId): array
 /**
  * Fait entrer quelqu'un dans mon foyer. Refusé s'il en partage déjà un autre.
  * Ses listes personnelles le suivent : sa liste « Courses » se fond dans celle du foyer.
- * Ses repas prévus et ses vins aussi (voir planning_demenager et cave_demenager).
+ * Ses repas prévus, ses vins et ses congélateurs aussi (voir planning_demenager, cave_demenager et reserves_demenager).
  */
 function foyer_ajouter(array $moi, int $autreId): bool
 {
@@ -141,6 +142,7 @@ function foyer_ajouter(array $moi, int $autreId): bool
             ON DUPLICATE KEY UPDATE fois = $tH.fois + VALUES(fois)")->execute([$monFoyer, $sien]);
         planning_demenager($sien, $monFoyer);
         cave_demenager($sien, $monFoyer);
+        reserves_demenager($sien, $monFoyer);
         bdd()->prepare('UPDATE ' . table('foyers_membres') . ' SET foyer_id = ?, depuis_le = ? WHERE utilisateur_id = ?')
             ->execute([$monFoyer, maintenant(), $autreId]);
         // Un membre désactivé peut encore y être rattaché : dans ce cas, on garde l'ancien foyer pour lui
@@ -153,7 +155,7 @@ function foyer_ajouter(array $moi, int $autreId): bool
     });
 }
 
-/** Quitte un foyer partagé : les listes, le planning et la cave y restent, on repart avec les siens, vides. */
+/** Quitte un foyer partagé : les listes, le planning, la cave et le congélateur y restent, on repart avec les siens, vides. */
 function foyer_quitter(array $moi): bool
 {
     if (count(foyer_membres(foyer_de($moi['id']))) < 2) {

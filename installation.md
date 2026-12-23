@@ -201,6 +201,9 @@ départ avec Type de plat, Source, Régime, Saison, Occasion), `mm_recettes`,
 `mm_recettes_libelles`, `mm_ingredients` (lignes d'ingrédients analysées), `mm_photos`,
 `mm_notes` (une note par membre), `mm_cuisinees` (« je l'ai faite »), `mm_liens` (recettes liées).
 
+Tables créées par l'étape 16 : `mm_reserves_lieux` (congélateurs et leurs tiroirs), `mm_reserves_produits` (ce qu'ils contiennent) et
+`mm_reserves_habitues` (« Déjà congelés »). La colonne `congelateur` de `mm_foyers` garde les durées de conservation réglées par le foyer.
+
 Tables créées par l'étape 10 : `mm_vins` (fiches de la cave du foyer), `mm_vins_photos`, `mm_vins_avis` (note, favori et
 commentaire de chaque membre), `mm_vins_mouvements` (entrées et sorties), `mm_vins_textes` (descriptifs des régions et appellations).
 
@@ -297,3 +300,4 @@ la partie correspondante existera.
 | 23/12/2026 | Étape 15 de la base : carte de la cave (colonnes `lieu`, `lon` et `lat` dans `mm_vins`), page `cave-carte.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 23/12/2026 | Statistiques de la cave : page `cave-stats.php` (onglet « Stats »). Rien à faire sur le serveur. |
 | 23/12/2026 | Fiche d'un vin : bouton « Modifier » sur un achat déjà noté (nombre, prix, vendeur, date). Rien à faire sur le serveur. |
+| 23/12/2026 | Étape 16 de la base : congélateur du foyer (tables `mm_reserves_lieux`, `mm_reserves_produits` et `mm_reserves_habitues`, colonne `congelateur` dans `mm_foyers`), page `congelateur.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |

@@ -20,6 +20,7 @@
  *   action=cave-lieu       : choisit à la main d'où vient un vin, pour la carte
  *   action=cave-gout        : corrige les curseurs de goût d'un vin
  *   action=cave-texte       : corrige le descriptif d'une région ou d'une appellation
+ *   action=congelateur     : range, sort, modifie des produits, règle les congélateurs et les durées, et renvoie l'état
  *   action=planning-courses : les ingrédients de plusieurs recettes du planning, et les listes de courses
  */
 require __DIR__ . '/inc/init.php';
@@ -256,6 +257,56 @@ switch ($action) {
                 ->execute([$monFoyer, $genre, $nom, $texte, 'Écrit par ' . $moi['prenom'] . '.']);
         }
         repondre(cave_texte($monFoyer, $genre, $nom));
+
+    case 'congelateur':
+        if (!schema_a_jour()) {
+            repondre(['erreur' => 'La base de MiamMiam attend une mise à jour (page Installation).'], 503);
+        }
+        // Avec une photo, la demande arrive comme un formulaire ; trop lourde, PHP la vide entièrement
+        if (!$corps && str_starts_with((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'multipart/')) {
+            repondre(['erreur' => 'La photo est trop lourde pour le serveur.'], 400);
+        }
+        $monFoyer = foyer_de($moi['id']);
+        $id = (int) ($corps['id'] ?? 0);
+        $nouvelle = null;   // photo reçue
+        $aEffacer = [];
+        $plus = [];
+        try {
+            if (($corps['quoi'] ?? '') === 'enregistrer' && isset($_FILES['photo'])) {
+                if ($_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
+                    throw new RuntimeException('La photo n\'a pas pu être envoyée. Essaie avec une photo plus légère.');
+                }
+                [$nouvelle] = photo_convertir($_FILES['photo']['tmp_name']);
+            }
+            en_transaction(function () use ($corps, $monFoyer, $moi, $id, $nouvelle, &$aEffacer, &$plus): void {
+                $lettre = (string) ($corps['lieu'] ?? '');
+                match ((string) ($corps['quoi'] ?? '')) {
+                    ''            => null, // seulement relire
+                    'enregistrer' => $aEffacer[] = produit_enregistrer($monFoyer, $moi, $id, $corps, $nouvelle),
+                    'sortir'      => $plus['sorti'] = produit_sortir($monFoyer, $id, (int) ($corps['nombre'] ?? 0)),
+                    'supprimer'   => $plus['sorti'] = produit_sortir($monFoyer, $id, null),
+                    'remettre'    => produit_remettre($monFoyer, $id, (int) ($corps['nombre'] ?? 0)),
+                    'appareil'    => appareil_enregistrer($monFoyer, $lettre, (string) ($corps['nom'] ?? ''), $corps['tiroirs'] ?? null),
+                    'appareil-supprimer' => $aEffacer = appareil_supprimer($monFoyer, $lettre),
+                    'durees'      => bdd()->prepare('UPDATE ' . table('foyers') . ' SET congelateur = ? WHERE id = ?')
+                        ->execute([json_encode(durees_lire($corps['durees'] ?? null)), $monFoyer]),
+                    default       => throw new RuntimeException('Action inconnue.'),
+                };
+                if (($corps['quoi'] ?? '') === 'enregistrer') {
+                    array_push($aEffacer, ...reserves_nettoyer($monFoyer));
+                }
+            });
+        } catch (Throwable $ex) {
+            if ($nouvelle !== null) {
+                photo_supprimer_fichiers($nouvelle);
+            }
+            if (!$ex instanceof RuntimeException || $ex instanceof PDOException) {
+                throw $ex;
+            }
+            repondre(['erreur' => $ex->getMessage()], 400);
+        }
+        array_map('photo_supprimer_fichiers', array_filter($aEffacer));
+        repondre($plus + ['etat' => congelateur_etat($moi)]);
 
     case 'courses':
     case 'courses-recettes':
