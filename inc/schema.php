@@ -568,6 +568,62 @@ function etapes_schema(): array
                 "ALTER TABLE {p}vins ADD lieu VARCHAR(100) NOT NULL DEFAULT '', ADD lon DECIMAL(6,3) NULL, ADD lat DECIMAL(6,3) NULL",
             ],
         ],
+
+        16 => [
+            'titre' => 'Congélateur',
+            'sql'   => [
+                // Appareils du foyer. genre : « congelateur » (le garde-manger pourra avoir le sien).
+                // tiroirs : leurs noms, en JSON, du premier au dernier ; '' pour un tiroir sans nom (voir inc/reserves.php)
+                "CREATE TABLE IF NOT EXISTS {p}reserves_lieux (
+                    id       INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    foyer_id INT UNSIGNED NOT NULL,
+                    genre    VARCHAR(12) NOT NULL,
+                    lettre   CHAR(1) NOT NULL,
+                    nom      VARCHAR(60) NOT NULL,
+                    tiroirs  VARCHAR(1000) NOT NULL,
+                    cree_le  DATETIME NOT NULL,
+                    UNIQUE KEY lettre (foyer_id, genre, lettre),
+                    CONSTRAINT {p}rl_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Quantité 0 : épuisé, gardé un jour pour pouvoir annuler
+                "CREATE TABLE IF NOT EXISTS {p}reserves_produits (
+                    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    lieu_id    INT UNSIGNED NOT NULL,
+                    tiroir     TINYINT UNSIGNED NOT NULL,
+                    nom        VARCHAR(120) NOT NULL,
+                    type       VARCHAR(12) NOT NULL,
+                    quantite   INT UNSIGNED NOT NULL,
+                    unite      VARCHAR(12) NOT NULL,
+                    range_le   DATE NOT NULL,
+                    avant_le   DATE NOT NULL,
+                    note       VARCHAR(500) NOT NULL DEFAULT '',
+                    photo      CHAR(24) NULL,
+                    auteur_id  INT UNSIGNED NULL,
+                    cree_le    DATETIME NOT NULL,
+                    modifie_le DATETIME NOT NULL,
+                    KEY lieu (lieu_id),
+                    CONSTRAINT {p}rp_lieu FOREIGN KEY (lieu_id) REFERENCES {p}reserves_lieux (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}rp_auteur FOREIGN KEY (auteur_id) REFERENCES {p}utilisateurs (id) ON DELETE SET NULL
+                ) $moteur",
+
+                // Produits déjà rangés, proposés pendant la saisie
+                "CREATE TABLE IF NOT EXISTS {p}reserves_habitues (
+                    foyer_id INT UNSIGNED NOT NULL,
+                    genre    VARCHAR(12) NOT NULL,
+                    nom      VARCHAR(120) NOT NULL,
+                    type     VARCHAR(12) NOT NULL,
+                    unite    VARCHAR(12) NOT NULL,
+                    fois     INT UNSIGNED NOT NULL DEFAULT 1,
+                    vu_le    DATETIME NOT NULL,
+                    PRIMARY KEY (foyer_id, genre, nom),
+                    CONSTRAINT {p}rh_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Durées de conservation choisies par le foyer (JSON). En dernier : cette requête ne peut pas être rejouée.
+                "ALTER TABLE {p}foyers ADD COLUMN congelateur VARCHAR(500) NULL",
+            ],
+        ],
     ];
 }
 
