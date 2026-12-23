@@ -1242,7 +1242,7 @@ button.coord[aria-pressed=true] { background: var(--encre); color: #fff; }
 @media (max-width: 900px) { .carte-duo { grid-template-columns: minmax(0, 1fr); } .monde { position: relative; top: 0; height: 400px; } }
 @media (max-width: 640px) { .monde { margin: 0 -20px; border-radius: 0; height: 380px; } .monde__credits { font-size: 13px; padding: 4px 10px; } .monde__credits .cache-tel { display: none; } }
 
-/* Bilan de la cave */
+/* Statistiques de la cave */
 .onglets button { min-height: 44px; padding: 4px 18px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 600; color: var(--doux); white-space: nowrap; cursor: pointer; }
 .onglets button[aria-pressed=true] { background: #fff; color: var(--encre); box-shadow: 0 3px 0 #e2d4cc; }
 .ch-choix { align-self: flex-start; max-width: 100%; overflow-x: auto; background: #f3e4db; }

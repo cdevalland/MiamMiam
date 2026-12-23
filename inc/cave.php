@@ -148,7 +148,7 @@ function cave_vins(int $foyerId, int $moiId, ?int $id = null): array
     }, $st->fetchAll());
 }
 
-/** Toutes les entrées et sorties du foyer, de la plus récente à la plus ancienne, pour cave-bilan.php. */
+/** Toutes les entrées et sorties du foyer, de la plus récente à la plus ancienne, pour cave-stats.php. */
 function cave_mouvements(int $foyerId): array
 {
     $st = bdd()->prepare('SELECT m.vin_id, m.sens, m.nombre, m.jour, m.prix, m.raison, m.contact_id FROM ' . table('vins_mouvements') . ' m
