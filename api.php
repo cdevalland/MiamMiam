@@ -16,6 +16,7 @@
  *   action=cave-annuler     : efface une ligne de l'historique d'un vin
  *   action=cave-plan       : range, déplace ou change les emplacements, et renvoie le plan
  *   action=cave-contact    : crée, modifie, supprime ou réunit des contacts
+ *   action=cave-lieu       : choisit à la main d'où vient un vin, pour la carte
  *   action=cave-gout        : corrige les curseurs de goût d'un vin
  *   action=cave-texte       : corrige le descriptif d'une région ou d'une appellation
  *   action=planning-courses : les ingrédients de plusieurs recettes du planning, et les listes de courses
@@ -213,6 +214,25 @@ switch ($action) {
             repondre(['erreur' => $ex->getMessage()], 400);
         }
         repondre(['id' => $id]);
+
+    case 'cave-lieu':
+        if (!schema_a_jour()) {
+            repondre(['erreur' => 'La base de MiamMiam attend une mise à jour (page Installation).'], 503);
+        }
+        require_once __DIR__ . '/inc/cave-carte.php';
+        $vin = vin_charger((int) ($corps['id'] ?? 0), $moi);
+        if (!$vin) {
+            repondre(['erreur' => 'Ce vin n\'est pas, ou plus, dans ta cave.'], 404);
+        }
+        try {
+            vin_lieu_enregistrer($vin, is_string($corps['lieu'] ?? null) ? $corps['lieu'] : '', $corps['lon'] ?? null, $corps['lat'] ?? null);
+        } catch (RuntimeException $ex) {
+            if ($ex instanceof PDOException) {
+                throw $ex;
+            }
+            repondre(['erreur' => $ex->getMessage()], 400);
+        }
+        repondre(['ok' => true]);
 
     case 'cave-texte':
         if (!schema_a_jour()) {
