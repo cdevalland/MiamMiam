@@ -1188,3 +1188,45 @@ button.coord[aria-pressed=true] { background: var(--encre); color: #fff; }
   .contact__actions .pilule { flex: 1 1 40%; justify-content: center; }
   .contact__champs { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Carte de la cave */
+.carte-duo { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+.monde { position: sticky; top: 16px; height: min(620px, calc(100vh - 32px)); border-radius: 24px; overflow: hidden; background: #d5e9f2; box-shadow: 0 5px 0 #b9d6e3; }
+.monde > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.monde > svg:active { cursor: grabbing; }
+.monde path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.monde .monde__terre { fill: #f3ece2; }
+.monde .monde__france { fill: #fff9ec; }
+.monde__bords { stroke: #d9c9b8; stroke-width: 1.5; }
+.monde__fleuves { stroke: #a9d2e4; stroke-width: 2.5; }
+.monde__contour { stroke: #e0b79a; stroke-width: 2.5; }
+#noms { pointer-events: none; }
+.monde__region { fill: #8d7a6c; font-weight: 500; letter-spacing: .02em; }
+.monde__point { fill: #7a675b; }
+.monde__ville { fill: #5a463b; font-weight: 500; paint-order: stroke; stroke: #fffaf0; stroke-linejoin: round; }
+.monde__lieu { cursor: pointer; outline: none; }
+.monde__halo { fill: #fff; stroke: #2a1d17; stroke-opacity: .18; stroke-width: 3; }
+.monde__groupe { fill: none; stroke: #2a1d17; stroke-opacity: .35; stroke-width: 2; stroke-dasharray: 4 4; }
+.monde__lieu--on .monde__halo { stroke-opacity: 1; }
+.monde__lieu:focus-visible .monde__halo { stroke: #ffc93c; stroke-opacity: 1; stroke-width: 5; }
+.monde__vues button { min-height: 44px; padding: 4px 18px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 600; color: var(--doux); cursor: pointer; }
+.monde__vues button[aria-pressed=true] { background: #fff; color: var(--encre); box-shadow: 0 3px 0 #e2d4cc; }
+.monde__vues { position: absolute; left: 12px; top: 12px; box-shadow: 0 3px 0 #0001; }
+.monde__zoom { position: absolute; right: 12px; bottom: 12px; display: grid; gap: 8px; }
+.monde__zoom button { background: #fff; box-shadow: 0 3px 0 #0002; }
+.monde__cote { display: grid; gap: 20px; min-width: 0; }
+.monde__cote .a-ranger { margin: 0; }
+.monde__ligne { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-top: 1px dashed #ecd5c8; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.monde__ligne > span:nth-child(2) { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.monde__ligne:hover strong { color: var(--tomate-ombre); }
+.monde__vin { display: grid; gap: 8px; justify-items: start; }
+.monde__vin .achat { width: 100%; }
+.monde__chez { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; border: 2px solid var(--trait); border-radius: 16px; background: #fff; color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.monde__chez:hover { background: #ffeee4; }
+.monde__chez > span:not(.monde__fleche) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.monde__chez .petit { font-weight: 400; }
+.monde__fleche { flex: none; width: 9px; height: 9px; border: solid var(--tomate-ombre); border-width: 3px 3px 0 0; border-radius: 2px; transform: rotate(45deg); }
+.monde__propos { display: grid; gap: 8px; }
+.monde__sources { margin: 18px 0 0; }
+@media (max-width: 900px) { .carte-duo { grid-template-columns: minmax(0, 1fr); } .monde { position: relative; top: 0; height: 400px; } }
+@media (max-width: 640px) { .monde { margin: 0 -20px; border-radius: 0; height: 380px; } .onglets a { padding: 4px 9px; } }

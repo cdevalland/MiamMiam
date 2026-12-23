@@ -561,6 +561,13 @@ function etapes_schema(): array
             'sql'   => [],
             'php'   => fn() => creer_contacts_de_depart(),
         ],
+        15 => [
+            'titre' => 'Cave : lieu d\'origine d\'un vin, pour la carte',
+            'sql'   => [
+                // Rempli seulement si quelqu'un a choisi le lieu à la main ; sinon MiamMiam le cherche (inc/cave-carte.php)
+                "ALTER TABLE {p}vins ADD lieu VARCHAR(100) NOT NULL DEFAULT '', ADD lon DECIMAL(6,3) NULL, ADD lat DECIMAL(6,3) NULL",
+            ],
+        ],
     ];
 }
 
