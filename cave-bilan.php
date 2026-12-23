@@ -1,8 +1,8 @@
 <?php
 /*
- * Chiffres de la cave : ce qu'elle contient et ce qu'elle vaut, ce qui presse, les entrées et sorties, les vendeurs.
+ * Bilan de la cave : ce qu'elle contient et ce qu'elle vaut, ce qui presse, les entrées et sorties, les vendeurs.
  * Les vins et leurs mouvements sont envoyés une fois en JSON ; les bulles et les graphiques agissent
- * dans le navigateur (assets/js/cave-chiffres.js).
+ * dans le navigateur (assets/js/cave-bilan.js).
  */
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/recettes.php';
@@ -10,7 +10,7 @@ require __DIR__ . '/inc/courses.php';
 
 $moi = exiger_connexion();
 if (!schema_a_jour()) {
-    page_erreur('Les chiffres de la cave arrivent bientôt : la base de données attend une mise à jour (page Installation, par l\'administrateur).', 'Cave');
+    page_erreur('Le bilan de la cave arrive bientôt : la base de données attend une mise à jour (page Installation, par l\'administrateur).', 'Cave');
 }
 $monFoyer = foyer_de($moi['id']);
 $donnees = [
@@ -24,16 +24,16 @@ $donnees = [
     'mouvements' => cave_mouvements($monFoyer),
 ];
 
-debut_page(['titre' => 'Cave', 'onglet' => 'Chiffres de la cave — MiamMiam', 'retour' => './', 'classe' => 'page-cave']);
+debut_page(['titre' => 'Cave', 'onglet' => 'Bilan de la cave — MiamMiam', 'retour' => './', 'classe' => 'page-cave']);
 ?>
 <main class="page page--recettes">
-  <h1 class="visuellement-cache">Chiffres de la cave</h1>
-  <div class="recherche-barre"><?= onglets_cave('cave-chiffres.php') ?></div>
+  <h1 class="visuellement-cache">Bilan de la cave</h1>
+  <div class="recherche-barre"><?= onglets_cave('cave-bilan.php') ?></div>
 <?php if (!$donnees['vins']): ?>
   <div class="vide">
     <img src="assets/icones/couleur/raisin.svg" alt="" width="64" height="64">
-    <p class="vide__titre">Pas encore de chiffres</p>
-    <p class="petit">Ils apparaîtront dès le premier vin ajouté dans la cave.</p>
+    <p class="vide__titre">Pas encore de bilan</p>
+    <p class="petit">Il apparaîtra dès le premier vin ajouté dans la cave.</p>
   </div>
 <?php else: ?>
   <div class="bulles plan-filtres" id="filtres"></div>
@@ -64,6 +64,6 @@ debut_page(['titre' => 'Cave', 'onglet' => 'Chiffres de la cave — MiamMiam', '
 </main>
 
 <?php if ($donnees['vins']): ?>
-<script id="donnees-chiffres" type="application/json"><?= json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+<script id="donnees-bilan" type="application/json"><?= json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <?php endif; ?>
-<?php fin_page(['js' => $donnees['vins'] ? ['js/cave-commun.js', 'js/cave-chiffres.js'] : []]); ?>
+<?php fin_page(['js' => $donnees['vins'] ? ['js/cave-commun.js', 'js/cave-bilan.js'] : []]); ?>

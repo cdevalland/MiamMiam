@@ -1,9 +1,9 @@
-// MiamMiam — chiffres de la cave. Tout est calculé ici, à partir des vins et de leurs mouvements ;
+// MiamMiam — bilan de la cave. Tout est calculé ici, à partir des vins et de leurs mouvements ;
 // toucher une part, une barre ou une colonne montre les vins qu'elle compte.
 
 (() => {
   const { el, pluriel, bulle, ouvrir } = window.mmCave;
-  const D = JSON.parse(document.getElementById('donnees-chiffres').textContent);
+  const D = JSON.parse(document.getElementById('donnees-bilan').textContent);
   const $ = (id) => document.getElementById(id);
   const MOIS = 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' ');
   const MOIS_COURTS = 'janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.'.split(' ');
