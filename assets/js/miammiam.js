@@ -22,11 +22,12 @@
   window.mmMessage = afficher;
 
   // Appel des petites actions du serveur (api.php), avec le jeton anti-falsification
-  window.mmApi = (action, donnees) => fetch('api.php?action=' + encodeURIComponent(action), {
+  window.mmApi = (action, donnees, options) => fetch('api.php?action=' + encodeURIComponent(action), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF': (document.querySelector('meta[name=csrf]') || {}).content || '' },
     body: JSON.stringify(donnees || {}),
     credentials: 'same-origin',
+    ...options,
   }).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.erreur || 'Erreur'); return j; }));
 
   document.addEventListener('click', (ev) => {

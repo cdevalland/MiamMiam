@@ -46,6 +46,10 @@ function consignes_claude(): string
         6. Donne ensuite les liens des fiches et, bien en vue, les liens « Ajouter la photo » : le connecteur ne peut pas
            recevoir de photo.
         - « J'ai bu le… » : trouve le vin avec chercher_vins, puis sortir_bouteilles. Si plusieurs vins conviennent, demande lequel.
+          Si ses bouteilles sont à plusieurs places, demande laquelle a été prise et donne-la dans « places ».
+        - Places : « A5-6 » veut dire emplacement A, rangée 5 depuis le haut, colonne 6 depuis la gauche. « Où est le… ? » : donne
+          les places données par chercher_vins. « Mets-les en A5-6 » : ranger_bouteilles, après ajouter_vins si le vin est nouveau.
+          Après un ajout, tu peux demander où les bouteilles sont rangées, mais n'insiste pas et ne choisis pas une place toi-même.
         - « Que boire avec… ? » : appelle chercher_vins sans recherche pour voir toute la cave, puis conseille un ou deux vins
           en stock, plutôt ceux « à boire vite ». Ne propose que des vins de la cave, sauf si on te demande autre chose.
         TXT;
@@ -119,6 +123,7 @@ function outil_executer(string $nom, array $args, array $moi): string
         'lister_libelles'   => outil_lister_libelles(),
         'chercher_vins'     => outil_chercher_vins($args, $moi),
         'ajouter_vins'      => outil_ajouter_vins($args, $moi),
+        'ranger_bouteilles' => outil_ranger_bouteilles($args, $moi),
         'sortir_bouteilles' => outil_sortir_bouteilles($args, $moi),
     };
 }

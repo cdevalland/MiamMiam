@@ -9,6 +9,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/cave-plan.php';
+
 const MM_MAX_PHOTOS_VIN = 4;
 
 // Couleur du vin => nom, fond des tuiles, verre et capsule de la bouteille dessinée, pastille du filtre
@@ -187,10 +189,11 @@ function vin_avis_autres(array $v, int $moiId): array
     return $st->fetchAll();
 }
 
-/** Ce qui change sur la fiche après une action : stock, mouvements, avis. */
+/** Ce qui change sur la fiche après une action : stock, places, mouvements, avis. */
 function vin_etat(array $v): array
 {
-    return ['id' => $v['id'], 'stock' => $v['stock'], 'note' => $v['note'], 'favori' => (bool) $v['favori'], 'mouvements' => vin_mouvements($v['id'])];
+    return ['id' => $v['id'], 'stock' => $v['stock'], 'note' => $v['note'], 'favori' => (bool) $v['favori'], 'mouvements' => vin_mouvements($v['id']),
+        'places' => array_keys(cave_places($v['foyer_id'], $v['id']))];
 }
 
 /** Les vendeurs déjà notés par le foyer, du plus récent au plus ancien (suggestions). */
@@ -278,7 +281,7 @@ function vin_quand(array $v): string
 
 /**
  * Note une entrée ou une sortie. Lève une RuntimeException avec un message lisible si c'est impossible.
- * Pour une entrée : prix, vendeur. Pour une sortie : raison.
+ * Pour une entrée : prix, vendeur. Pour une sortie : raison, et places (« A5-6 »…) des bouteilles prises.
  */
 function vin_bouger(int $vinId, array $moi, string $sens, array $d): void
 {
@@ -299,8 +302,12 @@ function vin_bouger(int $vinId, array $moi, string $sens, array $d): void
         throw new RuntimeException('Raison de sortie inconnue.');
     }
     $vendeur = $sens === 'entree' ? mb_substr(trim((string) ($d['vendeur'] ?? '')), 0, 120) : '';
-    if ($sens === 'sortie' && vin_stock_verrouille($vinId) < $nombre) {
-        throw new RuntimeException('Il ne reste pas autant de bouteilles. Recharge la page.');
+    if ($sens === 'sortie') {
+        $reste = vin_stock_verrouille($vinId) - $nombre;
+        if ($reste < 0) {
+            throw new RuntimeException('Il ne reste pas autant de bouteilles. Recharge la page.');
+        }
+        plan_sortir(foyer_de($moi['id']), $vinId, $nombre, $reste, is_array($d['places'] ?? null) ? $d['places'] : null);
     }
     bdd()->prepare('INSERT INTO ' . table('vins_mouvements') . ' (vin_id, sens, nombre, jour, prix, vendeur, raison, auteur_id, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$vinId, $sens, $nombre, $jour, $prix, $vendeur, $raison, $moi['id'], maintenant()]);
@@ -316,7 +323,7 @@ function vin_stock_verrouille(int $vinId): int
 }
 
 /** Efface une ligne de l'historique (erreur de saisie). */
-function vin_annuler_mouvement(int $vinId, int $mouvementId): void
+function vin_annuler_mouvement(int $vinId, int $mouvementId, int $foyerId): void
 {
     $stock = vin_stock_verrouille($vinId);
     $st = bdd()->prepare('SELECT sens, nombre FROM ' . table('vins_mouvements') . ' WHERE id = ? AND vin_id = ?');
@@ -329,6 +336,9 @@ function vin_annuler_mouvement(int $vinId, int $mouvementId): void
         throw new RuntimeException('Impossible : une partie de ces bouteilles est déjà sortie. Efface d\'abord les sorties.');
     }
     bdd()->prepare('DELETE FROM ' . table('vins_mouvements') . ' WHERE id = ?')->execute([$mouvementId]);
+    if ($m['sens'] === 'entree') { // ces bouteilles n'ont jamais existé : leurs places se libèrent
+        plan_sortir($foyerId, $vinId, (int) $m['nombre'], $stock - (int) $m['nombre'], null);
+    }
 }
 
 /** Enregistre ma note (null : effacée), mon favori ou mon commentaire ; ce qui n'est pas donné ne change pas. */
@@ -409,6 +419,7 @@ function vin_supprimer(int $id): void
 function cave_demenager(int $de, int $vers): void
 {
     bdd()->prepare('UPDATE ' . table('vins') . ' SET foyer_id = ? WHERE foyer_id = ?')->execute([$vers, $de]);
+    plan_demenager($de, $vers);
     $t = table('vins_textes');
     bdd()->prepare("INSERT IGNORE INTO $t (foyer_id, genre, nom, texte, source) SELECT ?, s.genre, s.nom, s.texte, s.source FROM $t s WHERE s.foyer_id = ?")
         ->execute([$vers, $de]);

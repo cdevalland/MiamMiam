@@ -4,7 +4,7 @@
   const { el, pluriel, ETATS, etat, bulle, ouvrir, fermer } = window.mmCave;
   const D = JSON.parse(document.getElementById('donnees-vin').textContent);
   const $ = (id) => document.getElementById(id);
-  const dire = (t) => window.mmMessage(t);
+  const dire = (t, action) => window.mmMessage(t, action);
   const euros = (n) => n.toFixed(2).replace('.', ',').replace(',00', '') + ' €';
   const date = (j) => j.split('-').reverse().join('/');
   // Envoie une action, puis redessine la fiche avec la réponse du serveur
@@ -34,6 +34,15 @@
     $('favori').querySelector('svg').setAttribute('fill', D.favori ? '#c22b45' : 'none');
     $('favori-txt').textContent = D.favori ? 'Dans mes favoris' : 'Favori';
     etoiles(document.querySelector('[data-etoiles]'), D.note || 0, (n) => essayer('cave-avis', { note: n }));
+
+    // Où est-il ? Seulement si le foyer a dessiné sa cave
+    const aRanger = D.stock - D.places.length;
+    $('ou').hidden = !D.plan || D.stock <= 0;
+    $('ou-plan').hidden = !D.places.length;
+    $('ou-places').hidden = !D.places.length;
+    $('ou-places').replaceChildren(...D.places.map((p) => el('a', { class: 'coord', href: 'cave-plan.php?place=' + p, 'aria-label': 'Voir ' + p + ' sur le plan' }, p)));
+    $('ou-ranger').hidden = aRanger <= 0;
+    $('ou-ranger').firstElementChild.textContent = pluriel(aRanger, 'bouteille') + ' à ranger.';
 
     const achats = D.mouvements.filter((m) => m.sens === 'entree' && m.prix != null);
     const nb = achats.reduce((t, m) => t + m.nombre, 0);
@@ -153,14 +162,26 @@
   let n = 1;
   let raison = 'bue';
   let noteSortie = null; // null : pas touchée
+  let prises = []; // places des bouteilles qu'on sort
   const compter = (form, max) => {
     n = Math.max(1, Math.min(max, n));
     form.querySelector('[data-nombre]').textContent = n;
     form.querySelector('[data-pas="-1"]').disabled = n <= 1;
     form.querySelector('[data-pas="1"]').disabled = n >= max;
   };
+  // Les bouteilles pas rangées n'ont pas de place à libérer : on ne demande laquelle que si le vin est sur le plan
+  const rendreQuelles = () => {
+    const aRanger = D.stock - D.places.length;
+    prises = prises.slice(-n);
+    for (const p of D.places) if (prises.length < n - aRanger && !prises.includes(p)) prises.push(p);
+    $('quelles').hidden = !D.places.length;
+    $('quelles').lastElementChild.replaceChildren(...D.places.map((p) => el('button', { type: 'button', class: 'coord', 'aria-pressed': String(prises.includes(p)),
+      onclick: () => { prises = prises.includes(p) ? prises.filter((x) => x !== p) : [...prises, p]; rendreSortie(); } }, p)),
+    ...(aRanger > 0 ? [el('span', { class: 'petit' }, 'Sans place choisie, on prend une bouteille pas encore rangée.')] : []));
+  };
   const rendreSortie = () => {
     compter($('form-sortie'), D.stock);
+    rendreQuelles();
     $('raisons').replaceChildren(...Object.entries(D.raisons).map(([k, nom]) => bulle(nom, raison === k, () => { raison = k; rendreSortie(); })));
     $('avis-sortie').hidden = raison !== 'bue';
     etoiles($('etoiles-sortie'), noteSortie == null ? D.note || 0 : noteSortie, (k) => { noteSortie = k; rendreSortie(); });
@@ -180,29 +201,30 @@
     dessin();
     ouvrir(id);
   };
-  $('ouvrir-sortie').addEventListener('click', () => { n = 1; raison = 'bue'; noteSortie = null; ouvrirForm('sortie', $('form-sortie'), rendreSortie); });
+  $('ouvrir-sortie').addEventListener('click', () => { n = 1; raison = 'bue'; noteSortie = null; prises = []; ouvrirForm('sortie', $('form-sortie'), rendreSortie); });
   $('ouvrir-achat').addEventListener('click', () => { n = 6; ouvrirForm('achat', $('form-achat'), rendreAchat); });
 
-  const envoyer = (form, donnees, message) => {
+  const envoyer = (form, donnees, message, action) => {
     const bouton = form.querySelector('[type=submit]');
     const erreur = form.querySelector('[data-erreur]');
     bouton.disabled = true; // un double toucher ne compte qu'une fois
     erreur.hidden = true;
     agir('cave-mouvement', { ...donnees, nombre: n, jour: form.elements.jour.value })
-      .then(() => { fermer(); dire(message()); })
+      .then(() => { fermer(); dire(message(), action && action()); })
       .catch((e) => { erreur.textContent = e.message; erreur.hidden = false; })
       .finally(() => { bouton.disabled = false; });
   };
   $('form-sortie').addEventListener('submit', (ev) => {
     ev.preventDefault();
-    envoyer(ev.target, { sens: 'sortie', raison, ...(raison === 'bue' && noteSortie != null ? { note: noteSortie } : {}) },
+    envoyer(ev.target, { sens: 'sortie', raison, places: prises, ...(raison === 'bue' && noteSortie != null ? { note: noteSortie } : {}) },
       () => (D.stock > 0 ? 'C\'est noté. Il en reste ' + D.stock + '.' : 'C\'était la dernière ! La fiche est gardée.'));
   });
   $('form-achat').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const nb = n;
     envoyer(ev.target, { sens: 'entree', prix: ev.target.elements.prix.value, vendeur: ev.target.elements.vendeur.value },
-      () => pluriel(nb, 'bouteille') + (nb > 1 ? ' ajoutées.' : ' ajoutée.'));
+      () => pluriel(nb, 'bouteille') + (nb > 1 ? ' ajoutées.' : ' ajoutée.'),
+      () => (D.plan ? { nom: 'Ranger', lien: 'cave-plan.php?ranger=' + D.id } : null));
   });
 
   rendre();

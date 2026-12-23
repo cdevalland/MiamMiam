@@ -14,6 +14,7 @@
  *   action=cave-avis        : ma note, mon favori ou mon commentaire sur un vin
  *   action=cave-mouvement   : entrée ou sortie de bouteilles
  *   action=cave-annuler     : efface une ligne de l'historique d'un vin
+ *   action=cave-plan       : range, déplace ou change les emplacements, et renvoie le plan
  *   action=cave-gout        : corrige les curseurs de goût d'un vin
  *   action=cave-texte       : corrige le descriptif d'une région ou d'une appellation
  *   action=planning-courses : les ingrédients de plusieurs recettes du planning, et les listes de courses
@@ -128,7 +129,7 @@ switch ($action) {
                 } elseif ($action === 'cave-mouvement') {
                     vin_bouger($vin['id'], $moi, ($corps['sens'] ?? '') === 'entree' ? 'entree' : 'sortie', $corps);
                 } elseif ($action === 'cave-annuler') {
-                    vin_annuler_mouvement($vin['id'], (int) ($corps['mouvement'] ?? 0));
+                    vin_annuler_mouvement($vin['id'], (int) ($corps['mouvement'] ?? 0), $vin['foyer_id']);
                 } else {
                     $gout = is_array($corps['gout'] ?? null) ? array_intersect_key($corps['gout'], MM_GOUTS) : [];
                     foreach ($gout as $axe => $val) {
@@ -148,6 +149,44 @@ switch ($action) {
             repondre(['erreur' => $ex->getMessage()], 400);
         }
         repondre(['vin' => vin_etat(vin_charger($vin['id'], $moi))]);
+
+    case 'cave-plan':
+        if (!schema_a_jour()) {
+            repondre(['erreur' => 'La base de MiamMiam attend une mise à jour (page Installation).'], 503);
+        }
+        $monFoyer = foyer_de($moi['id']);
+        $quoi = (string) ($corps['quoi'] ?? '');
+        $places = is_array($corps['places'] ?? null) ? array_slice(array_values($corps['places']), 0, 999) : [];
+        $nom = mb_substr(trim((string) ($corps['nom'] ?? '')), 0, 60);
+        $lettre = (string) ($corps['lieu'] ?? '');
+        $plus = [];
+        if (in_array($quoi, ['poser', 'retirer', 'deplacer', 'sortir'], true)) {
+            $vin = vin_charger((int) ($corps['vin'] ?? 0), $moi);
+            if (!$vin) {
+                repondre(['erreur' => 'Ce vin n\'est pas, ou plus, dans ta cave.'], 404);
+            }
+        }
+        try {
+            en_transaction(function () use ($quoi, $corps, $monFoyer, $places, $nom, $lettre, $moi, &$vin, &$plus): void {
+                match ($quoi) {
+                    ''          => null, // seulement relire le plan
+                    'poser'     => plan_poser($monFoyer, $vin['id'], $places),
+                    'retirer'   => plan_retirer($monFoyer, $vin['id'], $places),
+                    'deplacer'  => plan_deplacer($monFoyer, $corps['de'] ?? '', $corps['vers'] ?? '', $vin['id']),
+                    'sortir'    => vin_bouger($vin['id'], $moi, 'sortie', ['nombre' => 1, 'raison' => $corps['raison'] ?? 'bue', 'places' => $places]),
+                    'lieu'      => $lettre === '' ? $plus['lieu'] = lieu_creer($monFoyer, $nom, casiers_lire($corps['casiers'] ?? null))
+                        : $plus['perdues'] = lieu_modifier($monFoyer, $lettre, $nom, casiers_lire($corps['casiers'] ?? null), $corps['avant'] ?? null),
+                    'supprimer' => lieu_supprimer($monFoyer, $lettre),
+                    default     => throw new RuntimeException('Action inconnue.'),
+                };
+            });
+        } catch (RuntimeException $ex) {
+            if ($ex instanceof PDOException) {
+                throw $ex;
+            }
+            repondre(['erreur' => $ex->getMessage()], 400);
+        }
+        repondre($plus + ['plan' => plan_etat($moi)]);
 
     case 'cave-texte':
         if (!schema_a_jour()) {
