@@ -624,6 +624,14 @@ function etapes_schema(): array
                 "ALTER TABLE {p}foyers ADD COLUMN congelateur VARCHAR(500) NULL",
             ],
         ],
+
+        17 => [
+            'titre' => 'Cave : adresse des vignerons sur la carte',
+            'sql'   => [
+                // situe : l'adresse déjà cherchée (« '' » : aucune) ; lon et lat : ce que l'IGN a trouvé, ou NULL (voir vignerons_situer())
+                "ALTER TABLE {p}vins_contacts ADD situe VARCHAR(340) NOT NULL DEFAULT '', ADD lon DECIMAL(8,5) NULL, ADD lat DECIMAL(8,5) NULL",
+            ],
+        ],
     ];
 }
 

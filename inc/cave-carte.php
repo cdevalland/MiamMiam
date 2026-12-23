@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 const MM_LIEUX_FICHIER = __DIR__ . '/donnees/lieux.tsv';
 
+// Recherche d'une adresse française : service public et gratuit de l'IGN (Base Adresse Nationale)
+const MM_ADRESSES_API = 'https://data.geopf.fr/geocodage/search';
+
 // La carte montre cette zone : ouest, sud, est, nord
 const MM_CARTE_ZONE = [-11.5, 34.0, 24.0, 57.0];
 
@@ -234,18 +237,105 @@ function appellation_simple(string $nom): string
 }
 
 /**
- * D'où viennent ces vins (cave_vins()) ? Dans l'ordre : le lieu choisi à la main, la ville du vigneron qui l'a vendu,
+ * Rue, code postal et ville d'un contact, ou null sans ville. Le code postal peut être écrit avec la ville
+ * (« 07460 Beaulieu »), ou tout au bout de l'adresse (« 12 chemin des Vignes, 84190 Gigondas »).
+ */
+function contact_postal(array $c): ?array
+{
+    $rue = $c['adresse'];
+    $cp = '';
+    $ville = $c['ville'];
+    if (preg_match('/^(.*?)[\s,;-]*\b(\d{5})\s+([^,;\d]+)/u', $rue, $m)) {
+        [$rue, $cp] = [$m[1], $m[2]];
+        $ville = $ville === '' ? $m[3] : $ville;
+    }
+    if (preg_match('/\b\d{4,5}\b/', $ville, $m)) {
+        $cp = $m[0];
+        $ville = str_replace($m[0], '', $ville);
+    }
+    $ville = trim(preg_replace('/\bcedex\b.*$/iu', '', $ville) ?? $ville, " ,;()-\t");
+    return $ville === '' ? null : ['rue' => trim($rue, " ,;-\t"), 'cp' => $cp, 'ville' => $ville];
+}
+
+/**
+ * Point d'une adresse française : [lon, lat], false si l'IGN ne la connaît pas, null si le service ne répond pas.
+ * Seule l'adresse lui est envoyée : ni le nom du contact, ni les vins.
+ */
+function adresse_situer(string $texte, string $cp, float $delai): array|false|null
+{
+    if (!function_exists('curl_init')) {
+        return null;
+    }
+    $c = curl_init(MM_ADRESSES_API . '?' . http_build_query(['q' => mb_substr($texte, 0, 200), 'limit' => 1] + ($cp === '' ? [] : ['postcode' => $cp])));
+    curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_TIMEOUT_MS => (int) ($delai * 1000), CURLOPT_USERAGENT => 'MiamMiam']);
+    $corps = curl_exec($c);
+    $code = (int) curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+    if ($code === 400) {
+        return false; // adresse que le service ne sait pas lire
+    }
+    $r = $code === 200 ? json_decode((string) $corps, true) : null;
+    if (!is_array($r['features'] ?? null)) {
+        return null;
+    }
+    $p = $r['features'][0]['properties'] ?? [];
+    [$lon, $lat] = ($r['features'][0]['geometry']['coordinates'] ?? []) + [null, null];
+    // Un score bas est une autre rue, qui ressemble ; une commune entière n'apprend rien de plus que lieux.tsv
+    $bon = in_array($p['type'] ?? '', ['housenumber', 'street', 'locality'], true) && ($p['score'] ?? 0) >= 0.6 && is_numeric($lon) && is_numeric($lat);
+    return $bon ? [(float) $lon, (float) $lat] : false;
+}
+
+/**
+ * Cherche le point des adresses de vignerons nouvelles ou changées, et le garde dans la base.
+ * Quelques secondes au plus : le reste attend la prochaine visite. Renvoie $contacts, à jour.
+ */
+function vignerons_situer(array $contacts, float $secondes = 4.0): array
+{
+    $fin = microtime(true) + $secondes;
+    foreach ($contacts as &$c) {
+        $p = $c['type'] === 'vigneron' ? contact_postal($c) : null;
+        $texte = $p && $p['rue'] !== '' ? trim("{$p['rue']} {$p['cp']} {$p['ville']}") : '';
+        if ($texte === $c['situe']) {
+            continue;
+        }
+        [$c['lon'], $c['lat']] = [null, null]; // l'ancienne adresse ne vaut plus
+        $point = false;
+        if ($texte !== '') {
+            $reste = $fin - microtime(true);
+            $point = $reste > 0.2 ? adresse_situer($texte, $p['cp'], min(3.0, $reste)) : null;
+            if ($point === null) {
+                $fin = 0; // le service ne répond pas : on réessaiera plus tard
+                continue;
+            }
+        }
+        [$c['lon'], $c['lat']] = $point ?: [null, null];
+        $c['situe'] = $texte;
+        bdd()->prepare('UPDATE ' . table('vins_contacts') . ' SET situe = ?, lon = ?, lat = ? WHERE id = ?')->execute([$texte, $c['lon'], $c['lat'], $c['id']]);
+    }
+    return $contacts;
+}
+
+/**
+ * D'où viennent ces vins (cave_vins()) ? Dans l'ordre : le lieu choisi à la main, l'adresse puis la ville du vigneron,
  * l'appellation, la région, le pays (sauf la France, trop vague).
- * Renvoie id du vin => ['nom', 'lon', 'lat', 'par' => main|vigneron|appellation|region|pays] ; 'lon' null : hors de la carte. Un vin sans lieu est absent.
- * $achats : contact_achats() ; $contacts : cave_contacts().
+ * Le vigneron est le contact qui porte le nom du domaine, sinon celui qui a vendu le vin.
+ * Renvoie id du vin => ['nom', 'lon', 'lat', 'par' => main|adresse|vigneron|appellation|region|pays] ; 'lon' null : hors de la carte. Un vin sans lieu est absent.
+ * $achats : contact_achats() ; $contacts : vignerons_situer(cave_contacts()).
  */
 function vins_lieux(array $vins, array $achats, array $contacts): array
 {
-    $contacts = array_column($contacts, null, 'id');
-    $vigneron = [];
+    $contacts = array_filter(array_column($contacts, null, 'id'), fn($c) => $c['type'] === 'vigneron' && contact_postal($c));
+    $vigneron = $parNom = [];
+    foreach ($contacts as $c) {
+        $parNom[lieu_cle($c['nom'])] = $c;
+    }
+    foreach ($vins as $v) {
+        if ($c = $parNom[lieu_cle($v['domaine'])] ?? null) {
+            $vigneron[$v['id']] = $c;
+        }
+    }
     foreach ($achats as $a) { // du plus récent au plus ancien
         $c = $contacts[$a['contact_id']] ?? null;
-        if ($c && $c['type'] === 'vigneron' && ($c['ville'] !== '' || preg_match('/\b\d{5}\s+\D/', $c['adresse']))) {
+        if ($c) {
             $vigneron[$a['vin_id']] ??= $c;
         }
     }
@@ -269,8 +359,8 @@ function vins_lieux(array $vins, array $achats, array $contacts): array
         $region = vignoble_point($v['region']);
         $app = vignoble_point($v['appellation']);
         if ($c = $vigneron[$v['id']] ?? null) {
-            preg_match('/\b(\d{5})\s+([^,\d]+)/u', $c['adresse'], $ad);
-            $demandes['v' . $v['id']] = ['cles' => [lieu_cle($c['ville'] !== '' ? $c['ville'] : $ad[2])], 'pays' => $pays[0] ?? '', 'cp' => $ad[1] ?? '', 'pres' => $app ?? $region, 'max' => 99];
+            $ad = contact_postal($c);
+            $demandes['v' . $v['id']] = ['cles' => [lieu_cle($ad['ville'])], 'pays' => $pays[0] ?? '', 'cp' => $ad['cp'], 'pres' => $app ?? $region, 'max' => 99];
         }
         if (!$app && $v['appellation'] !== '' && $pays) {
             $demandes['a' . $v['id']] = ['cles' => array_unique([lieu_cle($v['appellation']), lieu_cle(appellation_simple($v['appellation']))]), 'pays' => $pays[0], 'cp' => '', 'pres' => $region, 'max' => 2];
@@ -285,6 +375,14 @@ function vins_lieux(array $vins, array $achats, array $contacts): array
         $code = lieu_cle($v['pays'] === '' ? 'France' : $v['pays']);
         $pays = MM_PAYS_CARTE[$code] ?? null;
         $ici = fn(string $nom, array $p, string $par) => ['nom' => $nom, 'lon' => $p[0], 'lat' => $p[1], 'par' => $par];
+        // L'adresse exacte, si elle est bien du côté de la ville : une rue du même nom existe parfois ailleurs
+        $c = $vigneron[$id] ?? null;
+        $ville = isset($trouves["v$id"]) ? array_slice($trouves["v$id"], 1) : null;
+        $adresse = $c && $code === 'france' && $c['lon'] !== null ? [(float) $c['lon'], (float) $c['lat']] : null;
+        if ($adresse && ($ville ? lieux_distance($adresse, $ville) < 0.3 : contact_postal($c)['cp'] !== '')) {
+            $r[$id] = $ici($ville ? $trouves["v$id"][0] : contact_postal($c)['ville'], $adresse, 'adresse') + ['chez' => $c['nom']];
+            continue;
+        }
         $r[$id] = match (true) {
             isset($trouves["v$id"]) => $ici($trouves["v$id"][0], array_slice($trouves["v$id"], 1), 'vigneron'),
             !$pays => ['nom' => $v['region'] ?: ($v['appellation'] ?: $v['pays']), 'lon' => null, 'lat' => null, 'par' => 'pays'],

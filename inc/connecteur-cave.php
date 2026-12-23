@@ -61,7 +61,7 @@ function outils_cave(): array
                             'tel'      => $texte('Un seul numéro de téléphone.'),
                             'mail'     => $texte('Adresse mail.'),
                             'site'     => $texte('Site web.'),
-                            'ville'    => $texte('Ville, sans le code postal.'),
+                            'ville'    => $texte('Code postal et ville, par exemple « 84190 Gigondas ».'),
                             'adresse'  => $texte('Adresse complète, avec le code postal et la ville.'),
                         ],
                     ],
