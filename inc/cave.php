@@ -10,6 +10,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/cave-plan.php';
+require_once __DIR__ . '/cave-contacts.php';
 
 const MM_MAX_PHOTOS_VIN = 4;
 
@@ -169,12 +170,13 @@ function vin_photos(int $id): array
 /** Entrées et sorties, de la plus récente à la plus ancienne. */
 function vin_mouvements(int $id): array
 {
-    $st = bdd()->prepare('SELECT m.*, u.prenom FROM ' . table('vins_mouvements') . ' m LEFT JOIN ' . table('utilisateurs') . ' u ON u.id = m.auteur_id
+    $st = bdd()->prepare('SELECT m.*, u.prenom, c.nom AS contact FROM ' . table('vins_mouvements') . ' m LEFT JOIN ' . table('utilisateurs') . ' u ON u.id = m.auteur_id
+        LEFT JOIN ' . table('vins_contacts') . ' c ON c.id = m.contact_id
         WHERE m.vin_id = ? ORDER BY m.jour DESC, m.id DESC');
     $st->execute([$id]);
     return array_map(fn($m) => [
         'id' => (int) $m['id'], 'sens' => $m['sens'], 'nombre' => (int) $m['nombre'], 'jour' => $m['jour'],
-        'prix' => $m['prix'] === null ? null : (float) $m['prix'], 'vendeur' => $m['vendeur'],
+        'prix' => $m['prix'] === null ? null : (float) $m['prix'], 'vendeur' => $m['contact'] ?? $m['vendeur'], 'contact' => $m['contact_id'] === null ? null : (int) $m['contact_id'],
         'raison' => MM_RAISONS[$m['raison']] ?? '', 'par' => (string) $m['prenom'],
     ], $st->fetchAll());
 }
@@ -194,15 +196,6 @@ function vin_etat(array $v): array
 {
     return ['id' => $v['id'], 'stock' => $v['stock'], 'note' => $v['note'], 'favori' => (bool) $v['favori'], 'mouvements' => vin_mouvements($v['id']),
         'places' => array_keys(cave_places($v['foyer_id'], $v['id']))];
-}
-
-/** Les vendeurs déjà notés par le foyer, du plus récent au plus ancien (suggestions). */
-function cave_vendeurs(int $foyerId): array
-{
-    $st = bdd()->prepare('SELECT m.vendeur FROM ' . table('vins_mouvements') . ' m JOIN ' . table('vins') . ' v ON v.id = m.vin_id
-        WHERE v.foyer_id = ? AND m.vendeur <> \'\' GROUP BY m.vendeur ORDER BY MAX(m.jour) DESC LIMIT 100');
-    $st->execute([$foyerId]);
-    return $st->fetchAll(PDO::FETCH_COLUMN);
 }
 
 /** Descriptif d'une région ou d'une appellation : ['texte' =>, 'source' =>]. */
@@ -281,7 +274,7 @@ function vin_quand(array $v): string
 
 /**
  * Note une entrée ou une sortie. Lève une RuntimeException avec un message lisible si c'est impossible.
- * Pour une entrée : prix, vendeur. Pour une sortie : raison, et places (« A5-6 »…) des bouteilles prises.
+ * Pour une entrée : prix, vendeur (son contact est créé s'il est nouveau). Pour une sortie : raison, et places (« A5-6 »…) des bouteilles prises.
  */
 function vin_bouger(int $vinId, array $moi, string $sens, array $d): void
 {
@@ -301,7 +294,7 @@ function vin_bouger(int $vinId, array $moi, string $sens, array $d): void
     if ($sens === 'sortie' && !isset(MM_RAISONS[$raison])) {
         throw new RuntimeException('Raison de sortie inconnue.');
     }
-    $vendeur = $sens === 'entree' ? mb_substr(trim((string) ($d['vendeur'] ?? '')), 0, 120) : '';
+    $vendeur = $sens === 'entree' ? vendeur_lire((string) ($d['vendeur'] ?? '')) : '';
     if ($sens === 'sortie') {
         $reste = vin_stock_verrouille($vinId) - $nombre;
         if ($reste < 0) {
@@ -309,8 +302,9 @@ function vin_bouger(int $vinId, array $moi, string $sens, array $d): void
         }
         plan_sortir(foyer_de($moi['id']), $vinId, $nombre, $reste, is_array($d['places'] ?? null) ? $d['places'] : null);
     }
-    bdd()->prepare('INSERT INTO ' . table('vins_mouvements') . ' (vin_id, sens, nombre, jour, prix, vendeur, raison, auteur_id, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$vinId, $sens, $nombre, $jour, $prix, $vendeur, $raison, $moi['id'], maintenant()]);
+    $contact = $vendeur === '' ? null : contact_nomme(foyer_de($moi['id']), $vendeur);
+    bdd()->prepare('INSERT INTO ' . table('vins_mouvements') . ' (vin_id, sens, nombre, jour, prix, vendeur, contact_id, raison, auteur_id, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$vinId, $sens, $nombre, $jour, $prix, $vendeur, $contact, $raison, $moi['id'], maintenant()]);
 }
 
 /** Stock d'un vin, en bloquant sa fiche jusqu'à la fin de la transaction : deux sorties en même temps se suivent. */
@@ -420,6 +414,7 @@ function cave_demenager(int $de, int $vers): void
 {
     bdd()->prepare('UPDATE ' . table('vins') . ' SET foyer_id = ? WHERE foyer_id = ?')->execute([$vers, $de]);
     plan_demenager($de, $vers);
+    contacts_demenager($de, $vers);
     $t = table('vins_textes');
     bdd()->prepare("INSERT IGNORE INTO $t (foyer_id, genre, nom, texte, source) SELECT ?, s.genre, s.nom, s.texte, s.source FROM $t s WHERE s.foyer_id = ?")
         ->execute([$vers, $de]);

@@ -3,7 +3,7 @@
  * Ajouter ou modifier un vin de la cave.
  *   vin-modifier.php          : nouveau vin, avec ses premières bouteilles
  *   vin-modifier.php?id=12    : modifier la fiche
- *   vin-modifier.php?copie=12 : le même vin, dans un autre millésime
+ *   vin-modifier.php?copie=12 : le même vin, dans un autre millésime (&chez= et &prix= : achat déjà rempli)
  * Seuls la couleur et le domaine (ou la cuvée) sont obligatoires.
  */
 require __DIR__ . '/inc/init.php';
@@ -43,7 +43,7 @@ $virgule = fn(?float $n) => $n === null ? '' : str_replace('.', ',', (string) $n
 $saisie = [
     'millesime' => (string) $v['millesime'], 'degre' => $virgule($v['degre']), 'contenance' => $virgule($v['contenance']),
     'boire_de' => (string) $v['boire_de'], 'boire_a' => (string) $v['boire_a'], 'prix_estime' => $virgule($v['prix_estime']),
-    'nombre' => '1', 'prix' => '', 'vendeur' => '', 'jour' => date('Y-m-d'),
+    'nombre' => '1', 'prix' => (string) ($_GET['prix'] ?? ''), 'vendeur' => mb_substr((string) ($_GET['chez'] ?? ''), 0, 120), 'jour' => date('Y-m-d'),
 ];
 // Suggestions : appellations et régions connues, plus celles de la cave
 $vins = cave_vins($monFoyer, $moi['id']);

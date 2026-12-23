@@ -1,7 +1,7 @@
 <?php
 /*
- * Outils du connecteur IA pour la cave : chercher, ajouter des vins, ranger et sortir des bouteilles.
- * L'IA complète les champs vides d'une fiche, mais ne remplace jamais ce qui y est déjà écrit.
+ * Outils du connecteur IA pour la cave : chercher, ajouter des vins, ranger et sortir des bouteilles, retrouver ses achats.
+ * L'IA complète les champs vides d'une fiche ou d'un contact, mais ne remplace jamais ce qui y est déjà écrit.
  */
 
 declare(strict_types=1);
@@ -31,6 +31,19 @@ function outils_cave(): array
             'annotations' => ['readOnlyHint' => true, 'openWorldHint' => false],
         ],
         [
+            'name'        => 'chercher_contacts',
+            'title'       => 'Chercher un vendeur et ses achats',
+            'description' => 'Donne les vendeurs du foyer (vignerons, cavistes, magasins…) : coordonnées, notes, bouteilles achetées, dates, prix et total dépensé. '
+                . 'Répond à « Qu\'est-ce que j\'ai acheté chez… ? », « Où ai-je acheté… ? », « Quel est le téléphone de… ? ».',
+            'inputSchema' => [
+                'type'       => 'object',
+                'properties' => [
+                    'recherche' => $texte('Un ou plusieurs mots : nom du vendeur, ville, ou vin acheté ; tous doivent être présents. Vide : tous les vendeurs, sans le détail des achats.'),
+                ],
+            ],
+            'annotations' => ['readOnlyHint' => true, 'openWorldHint' => false],
+        ],
+        [
             'name'        => 'ajouter_vins',
             'title'       => 'Ajouter des vins à la cave',
             'description' => 'Ajoute des bouteilles à la cave du foyer, un ou plusieurs vins à la fois. Crée les fiches qui manquent, et complète les champs vides de celles qui existent. '
@@ -39,6 +52,19 @@ function outils_cave(): array
                 'type'       => 'object',
                 'properties' => [
                     'vendeur' => $texte('Où les vins ont été achetés : domaine, caviste, magasin. Vide si inconnu.'),
+                    'contact' => [
+                        'type' => 'object',
+                        'description' => 'Coordonnées du vendeur lues sur la facture ou la carte de visite, avec « vendeur ». Seulement après l\'accord de la personne, et jamais de mémoire. Ne remplit que les cases vides.',
+                        'properties' => [
+                            'type'     => ['type' => 'string', 'enum' => array_keys(MM_TYPES_CONTACT)],
+                            'personne' => $texte('Personne à qui parler.'),
+                            'tel'      => $texte('Un seul numéro de téléphone.'),
+                            'mail'     => $texte('Adresse mail.'),
+                            'site'     => $texte('Site web.'),
+                            'ville'    => $texte('Ville, sans le code postal.'),
+                            'adresse'  => $texte('Adresse complète, avec le code postal et la ville.'),
+                        ],
+                    ],
                     'jour'    => ['description' => 'Date d\'achat, au format AAAA-MM-JJ. Aujourd\'hui si elle est absente.'] + $jour,
                     'en_plus' => ['type' => 'boolean', 'description' => 'Vrai seulement si MiamMiam a répondu que cet ajout vient déjà d\'être fait et que la personne confirme que ce sont d\'autres bouteilles.'],
                     'vins'    => [
@@ -264,7 +290,11 @@ function outil_ajouter_vins(array $a, array $moi): string
     }
     $achat = ['vendeur' => is_string($a['vendeur'] ?? null) ? $a['vendeur'] : '', 'jour' => is_string($a['jour'] ?? null) ? $a['jour'] : ''];
     $foyer = foyer_de($moi['id']);
-    return en_transaction(function () use ($vins, $achat, $foyer, $moi, $a): string {
+    $contact = is_array($a['contact'] ?? null) ? array_intersect_key($a['contact'], MM_CHAMPS_CONTACT + ['type' => 1]) : [];
+    if ($contact && trim($achat['vendeur']) === '') {
+        throw new RuntimeException('« contact » demande le nom du vendeur, dans « vendeur ».');
+    }
+    return en_transaction(function () use ($vins, $achat, $foyer, $moi, $a, $contact): string {
         // Un seul ajout à la fois par foyer : une demande renvoyée en double attend la première, puis la reconnaît
         bdd()->prepare('SELECT id FROM ' . table('foyers') . ' WHERE id = ? FOR UPDATE')->execute([$foyer]);
         $avant = dernier_mouvement($foyer);
@@ -280,8 +310,69 @@ function outil_ajouter_vins(array $a, array $moi): string
                 throw new RuntimeException('Vin ' . ($k + 1) . "$nom : " . $ex->getMessage() . ' Aucun vin n\'a été enregistré.');
             }
         }
+        if ($contact) {
+            try {
+                $id = contact_nomme($foyer, vendeur_lire($achat['vendeur']));
+                $remplis = contact_completer($foyer, $id, $contact);
+            } catch (RuntimeException $ex) {
+                if ($ex instanceof PDOException) {
+                    throw $ex;
+                }
+                throw new RuntimeException('Contact : ' . $ex->getMessage() . ' Aucun vin n\'a été enregistré.');
+            }
+            $r[] = ($remplis ? 'Coordonnées du vendeur complétées (' . implode(', ', $remplis) . ')' : 'Coordonnées du vendeur : rien à compléter')
+                . ".\nContact : " . url_site() . "contact.php?id=$id";
+        }
         return implode("\n\n", $r);
     });
+}
+
+function outil_chercher_contacts(array $a, array $moi): string
+{
+    cave_prete();
+    $q = $a['recherche'] ?? '';
+    $mots = is_string($q) ? preg_split('/[\s,]+/u', sans_accents(mb_substr($q, 0, 200)), -1, PREG_SPLIT_NO_EMPTY) : [];
+    $foyer = foyer_de($moi['id']);
+    $achats = [];
+    foreach (contact_achats($foyer) as $x) {
+        $achats[$x['contact_id']][] = $x;
+    }
+    $pl = fn(int $n) => "$n bouteille" . ($n > 1 ? 's' : '');
+    $r = [];
+    foreach (cave_contacts($foyer) as $c) {
+        $siens = $achats[$c['id']] ?? [];
+        $type = MM_TYPES_CONTACT[$c['type']]['nom'] ?? '';
+        $tout = sans_accents(implode(' ', [$c['nom'], $type, $c['personne'], $c['ville'], $c['adresse'], $c['notes'], ...array_map('vin_nom_complet', $siens)]));
+        foreach ($mots as $m) {
+            if (!str_contains($tout, $m)) {
+                continue 2;
+            }
+        }
+        $b = achats_bilan($siens);
+        $lignes = ['- ' . implode(' ; ', array_filter([$c['nom'], $type, $c['personne'], $c['tel'], $c['mail'], $c['site'], $c['adresse'], $c['ville'],
+            $b['nb'] ? $pl($b['nb']) . ' achetée' . ($b['nb'] > 1 ? 's' : '') : 'aucun achat',
+            $b['total'] === null ? '' : 'total ' . euros($b['total']) . (in_array(null, array_column($siens, 'prix'), true) ? ' (certains prix manquent)' : ''),
+            url_site() . 'contact.php?id=' . $c['id']]))];
+        if ($mots) {
+            if ($c['notes'] !== '') {
+                $lignes[] = '  notes : ' . preg_replace('/\s+/u', ' ', $c['notes']);
+            }
+            foreach (array_slice($siens, 0, 60) as $x) {
+                $lignes[] = "  {$x['jour']} : " . $pl($x['nombre']) . " de vin n° {$x['vin_id']}, " . vin_nom_complet($x)
+                    . ($x['prix'] === null ? ', prix inconnu' : ', ' . euros($x['prix']) . ' la bouteille') . ' ; en stock : ' . $x['stock'];
+            }
+            if (count($siens) > 60) {
+                $lignes[] = '  (' . (count($siens) - 60) . ' achats plus anciens : voir la fiche)';
+            }
+        }
+        $r[] = implode("\n", $lignes);
+    }
+    $n = count($r);
+    if (!$n) {
+        return $mots ? 'Aucun vendeur ne correspond. Essaie avec moins de mots.' : 'Il n\'y a pas encore de vendeur dans la cave.';
+    }
+    $max = $mots ? 15 : 200;
+    return ($n > $max ? "$n vendeurs, voici les $max premiers :" : "$n vendeur" . ($n > 1 ? 's' : '') . ' :') . "\n" . implode("\n", array_slice($r, 0, $max));
 }
 
 /** Numéro de la dernière ligne d'historique du foyer. */
