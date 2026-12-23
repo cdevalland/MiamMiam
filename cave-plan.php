@@ -20,7 +20,7 @@ debut_page(['titre' => 'Cave', 'onglet' => 'Plan de la cave — MiamMiam', 'reto
 <main class="page page--recettes">
   <h1 class="visuellement-cache">Plan de la cave</h1>
   <div class="recherche-barre">
-    <nav class="onglets" aria-label="Cave"><a href="cave.php">Vins</a><a href="cave-plan.php" aria-current="page">Plan</a></nav>
+    <?= onglets_cave('cave-plan.php') ?>
     <label class="recherche">
       <img src="assets/icones/couleur/loupe.svg" alt="" width="24" height="24">
       <span class="visuellement-cache">Rechercher un vin ou une place</span>

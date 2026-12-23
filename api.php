@@ -15,6 +15,7 @@
  *   action=cave-mouvement   : entrée ou sortie de bouteilles
  *   action=cave-annuler     : efface une ligne de l'historique d'un vin
  *   action=cave-plan       : range, déplace ou change les emplacements, et renvoie le plan
+ *   action=cave-contact    : crée, modifie, supprime ou réunit des contacts
  *   action=cave-gout        : corrige les curseurs de goût d'un vin
  *   action=cave-texte       : corrige le descriptif d'une région ou d'une appellation
  *   action=planning-courses : les ingrédients de plusieurs recettes du planning, et les listes de courses
@@ -187,6 +188,31 @@ switch ($action) {
             repondre(['erreur' => $ex->getMessage()], 400);
         }
         repondre($plus + ['plan' => plan_etat($moi)]);
+
+    case 'cave-contact':
+        if (!schema_a_jour()) {
+            repondre(['erreur' => 'La base de MiamMiam attend une mise à jour (page Installation).'], 503);
+        }
+        $monFoyer = foyer_de($moi['id']);
+        $id = (int) ($corps['id'] ?? 0);
+        $autre = (int) ($corps['autre'] ?? 0);
+        try {
+            en_transaction(function () use ($corps, $monFoyer, $autre, &$id): void {
+                match ((string) ($corps['quoi'] ?? '')) {
+                    'enregistrer' => $id = contact_enregistrer($monFoyer, $id, $corps),
+                    'supprimer'   => contact_supprimer($monFoyer, $id),
+                    'reunir'      => contact_reunir($monFoyer, $id, $autre), // on garde « id »
+                    'differents'  => contacts_differents($monFoyer, $id, $autre),
+                    default       => throw new RuntimeException('Action inconnue.'),
+                };
+            });
+        } catch (RuntimeException $ex) {
+            if ($ex instanceof PDOException) {
+                throw $ex;
+            }
+            repondre(['erreur' => $ex->getMessage()], 400);
+        }
+        repondre(['id' => $id]);
 
     case 'cave-texte':
         if (!schema_a_jour()) {

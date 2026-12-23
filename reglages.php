@@ -94,7 +94,7 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
   <section class="carte-blanche carte-blanche--gauche foyer" id="foyer">
     <h2><img src="assets/icones/couleur/foyer.svg" alt="" width="44" height="44"> Mon foyer</h2>
     <?php if ($okFoyer): ?><?= encadre($okFoyer) ?><?php endif; ?>
-    <p>Les membres du foyer lisent et modifient les mêmes <a class="lien" href="courses.php">listes de courses</a>, le même <a class="lien" href="planification.php">planning des repas</a> et la même <a class="lien" href="cave.php">cave</a>, avec son plan.</p>
+    <p>Les membres du foyer lisent et modifient les mêmes <a class="lien" href="courses.php">listes de courses</a>, le même <a class="lien" href="planification.php">planning des repas</a> et la même <a class="lien" href="cave.php">cave</a>, avec son plan et ses contacts.</p>
     <?php if (!$seul): ?>
       <h3>Dans mon foyer</h3>
       <div class="bulles">
@@ -116,7 +116,7 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
                 <?= champ_csrf() ?>
                 <input type="hidden" name="action" value="foyer-ajouter">
                 <input type="hidden" name="id" value="<?= $m['id'] ?>">
-                <p><?= e($m['prenom']) ?> pourra lire et modifier les listes, le planning et la cave du foyer. Les articles de ses propres listes, ses repas prévus et ses vins les rejoindront.</p>
+                <p><?= e($m['prenom']) ?> pourra lire et modifier les listes, le planning et la cave du foyer. Les articles de ses propres listes, ses repas prévus, ses vins et ses contacts les rejoindront.</p>
                 <button type="submit" class="pilule pilule--rouge">Ajouter <?= e($m['prenom']) ?></button>
               </form>
             </details>

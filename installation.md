@@ -204,6 +204,9 @@ départ avec Type de plat, Source, Régime, Saison, Occasion), `mm_recettes`,
 Tables créées par l'étape 10 : `mm_vins` (fiches de la cave du foyer), `mm_vins_photos`, `mm_vins_avis` (note, favori et
 commentaire de chaque membre), `mm_vins_mouvements` (entrées et sorties), `mm_vins_textes` (descriptifs des régions et appellations).
 
+Tables créées par l'étape 13 : `mm_vins_contacts` (vignerons, cavistes, magasins…) et `mm_vins_contacts_differents`. L'étape 14 crée un
+contact pour chaque « Acheté chez » déjà écrit.
+
 Table créée par l'étape 9 : `mm_courses_habitues` (produits habituels du foyer).
 
 Tables créées par l'étape 7 : `mm_foyers`, `mm_foyers_membres`, `mm_courses_listes`, `mm_courses_lignes`,
@@ -290,3 +293,4 @@ la partie correspondante existera.
 | 22/12/2026 | Étape 10 de la base : cave à vin du foyer (tables `mm_vins`, `mm_vins_photos`, `mm_vins_avis`, `mm_vins_mouvements`, `mm_vins_textes`), pages `cave.php`, `vin.php` et `vin-modifier.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 22/12/2026 | Étape 11 de la base : le connecteur IA gère la cave (`inc/connecteur-cave.php`, `photo-vin.php`). **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 23/12/2026 | Étape 12 de la base : plan de la cave (tables `mm_vins_lieux` et `mm_vins_places`), page `cave-plan.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
+| 23/12/2026 | Étapes 13 et 14 de la base : contacts de la cave (tables `mm_vins_contacts` et `mm_vins_contacts_differents`), pages `contacts.php` et `contact.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |

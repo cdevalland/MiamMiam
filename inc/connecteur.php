@@ -50,6 +50,9 @@ function consignes_claude(): string
         - Places : « A5-6 » veut dire emplacement A, rangée 5 depuis le haut, colonne 6 depuis la gauche. « Où est le… ? » : donne
           les places données par chercher_vins. « Mets-les en A5-6 » : ranger_bouteilles, après ajouter_vins si le vin est nouveau.
           Après un ajout, tu peux demander où les bouteilles sont rangées, mais n'insiste pas et ne choisis pas une place toi-même.
+        - « Qu'est-ce que j'ai acheté chez… ? », « Quel est le téléphone de… ? » : chercher_contacts avec le nom du vendeur.
+        - Si la facture donne le téléphone, le mail ou l'adresse du vendeur, montre-les dans le résumé et propose de les garder.
+          Avec l'accord de la personne, mets-les dans « contact » d'ajouter_vins. Reprends le nom exact d'un vendeur déjà connu.
         - « Que boire avec… ? » : appelle chercher_vins sans recherche pour voir toute la cave, puis conseille un ou deux vins
           en stock, plutôt ceux « à boire vite ». Ne propose que des vins de la cave, sauf si on te demande autre chose.
         TXT;
@@ -122,6 +125,7 @@ function outil_executer(string $nom, array $args, array $moi): string
         'chercher_recettes' => outil_chercher_recettes($args, $moi),
         'lister_libelles'   => outil_lister_libelles(),
         'chercher_vins'     => outil_chercher_vins($args, $moi),
+        'chercher_contacts' => outil_chercher_contacts($args, $moi),
         'ajouter_vins'      => outil_ajouter_vins($args, $moi),
         'ranger_bouteilles' => outil_ranger_bouteilles($args, $moi),
         'sortir_bouteilles' => outil_sortir_bouteilles($args, $moi),

@@ -518,7 +518,62 @@ function etapes_schema(): array
                 ) $moteur",
             ],
         ],
+
+        13 => [
+            'titre' => 'Cave : contacts',
+            'sql'   => [
+                // Vignerons, cavistes, magasins… (voir inc/cave-contacts.php)
+                "CREATE TABLE IF NOT EXISTS {p}vins_contacts (
+                    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    foyer_id   INT UNSIGNED NOT NULL,
+                    nom        VARCHAR(120) NOT NULL,
+                    type       VARCHAR(20) NOT NULL DEFAULT '',
+                    personne   VARCHAR(120) NOT NULL DEFAULT '',
+                    tel        VARCHAR(40) NOT NULL DEFAULT '',
+                    mail       VARCHAR(190) NOT NULL DEFAULT '',
+                    site       VARCHAR(250) NOT NULL DEFAULT '',
+                    ville      VARCHAR(80) NOT NULL DEFAULT '',
+                    adresse    VARCHAR(250) NOT NULL DEFAULT '',
+                    notes      VARCHAR(4000) NOT NULL DEFAULT '',
+                    cree_le    DATETIME NOT NULL,
+                    modifie_le DATETIME NOT NULL,
+                    UNIQUE KEY nom (foyer_id, nom),
+                    CONSTRAINT {p}vc_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Contacts qui se ressemblent mais que le foyer a dits différents (contact_a < contact_b)
+                "CREATE TABLE IF NOT EXISTS {p}vins_contacts_differents (
+                    contact_a INT UNSIGNED NOT NULL,
+                    contact_b INT UNSIGNED NOT NULL,
+                    PRIMARY KEY (contact_a, contact_b),
+                    CONSTRAINT {p}vd_a FOREIGN KEY (contact_a) REFERENCES {p}vins_contacts (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}vd_b FOREIGN KEY (contact_b) REFERENCES {p}vins_contacts (id) ON DELETE CASCADE
+                ) $moteur",
+
+                // Chez qui les bouteilles ont été achetées. « vendeur » garde le nom si le contact est supprimé.
+                "ALTER TABLE {p}vins_mouvements ADD COLUMN contact_id INT UNSIGNED NULL AFTER vendeur,
+                    ADD CONSTRAINT {p}vm_contact FOREIGN KEY (contact_id) REFERENCES {p}vins_contacts (id) ON DELETE SET NULL",
+            ],
+        ],
+
+        14 => [
+            'titre' => 'Cave : un contact pour chaque « Acheté chez » déjà écrit',
+            'sql'   => [],
+            'php'   => fn() => creer_contacts_de_depart(),
+        ],
     ];
+}
+
+/** Crée les contacts des achats déjà notés. Peut être relancé sans créer de doublon. */
+function creer_contacts_de_depart(): void
+{
+    require_once __DIR__ . '/recettes.php';
+    require_once __DIR__ . '/courses.php'; // la cave
+    $achats = bdd()->query('SELECT DISTINCT v.foyer_id, m.vendeur FROM ' . table('vins_mouvements') . ' m JOIN ' . table('vins') . ' v ON v.id = m.vin_id
+        WHERE m.sens = \'entree\' AND m.vendeur <> \'\' AND m.contact_id IS NULL ORDER BY v.foyer_id, m.vendeur')->fetchAll();
+    foreach ($achats as $a) {
+        en_transaction(fn() => contact_retrouver_achats((int) $a['foyer_id'], contact_nomme((int) $a['foyer_id'], $a['vendeur']), $a['vendeur']));
+    }
 }
 
 /** Groupe « Cuisson » (four, cocotte…) : plusieurs choix possibles, éteint par défaut dans le filtre. */

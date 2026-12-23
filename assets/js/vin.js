@@ -52,11 +52,12 @@
 
   const ligne = (m) => {
     const entree = m.sens === 'entree';
-    const detail = entree ? [m.vendeur || (m.prix == null ? 'Entrée' : 'Achat'), m.prix != null && euros(m.prix) + (m.nombre > 1 ? ' pièce' : '')] : [m.raison];
+    const vendeur = m.contact ? el('a', { class: 'lien', href: 'contact.php?id=' + m.contact }, m.vendeur) : m.vendeur;
+    const detail = (entree ? [vendeur || (m.prix == null ? 'Entrée' : 'Achat'), m.prix != null && euros(m.prix) + (m.nombre > 1 ? ' pièce' : '')] : [m.raison]).filter(Boolean);
     return el('details', { class: 'mouvement' },
       el('summary', {},
         el('strong', { class: entree ? 'mouvement__plus' : 'mouvement__moins' }, (entree ? '+' : '−') + m.nombre),
-        el('span', {}, detail.filter(Boolean).join(' · ')),
+        el('span', {}, detail.flatMap((x, i) => (i ? [' · ', x] : [x]))),
         el('span', { class: 'petit' }, date(m.jour))),
       el('p', { class: 'petit' }, (m.par ? 'Noté par ' + m.par + '. ' : '') + 'Une erreur ? ',
         el('button', { type: 'button', class: 'lien-bouton lien-bouton--rouge', onclick: () => agir('cave-annuler', { mouvement: m.id }).then(() => dire('Ligne effacée.'), (e) => dire(e.message)) }, 'Effacer cette ligne')));
