@@ -1,6 +1,10 @@
-// MiamMiam — carte de la cave : pastilles, zoom, noms des villes et des villages chargés à la demande.
+// MiamMiam — carte de la cave : pastilles, zoom, et deux fonds de carte.
 //
-// La carte a ses propres unités (22 par degré de longitude, projection de Mercator, comme assets/carte.json).
+// - De loin : le fond de MiamMiam, léger (cave-fond.js et relief.webp), avec les noms de carte-noms.php.
+// - De près : la carte détaillée d'OpenStreetMap (cave-detail.js), chargée seulement quand on s'approche.
+//   Sans internet ou si elle est en panne, le fond de MiamMiam reste, avec les villages de carte-noms.php.
+//
+// La carte a ses propres unités (22 par degré de longitude, projection de Mercator, comme cave-fond.js).
 // « vue » = [x, y du centre, largeur du plus petit côté], toujours dans ces unités.
 
 (() => {
@@ -21,14 +25,17 @@
   const xy = (lon, lat) => [(lon + 11.5) * 22, (HAUT - mercator(lat)) * 22];
   const lonLat = (x, y) => [x / 22 - 11.5, (Math.atan(Math.exp(((HAUT - y / 22) * Math.PI) / 180)) * 360) / Math.PI - 90];
   const VUES = { france: [306, 376, 356], europe: [330, 430, 640] };
-  const [PRES, LOIN] = [9, 760]; // largeur la plus petite (environ 30 km) et la plus grande
+  const LOIN = 760; // largeur la plus grande
+  const pres = () => (detail === false ? 9 : 0.35); // largeur la plus petite : 30 km, ou 1 km avec la carte détaillée
+  const DETAIL = 7; // zoom (celui d'OpenStreetMap) à partir duquel la carte détaillée prend le relais
 
   // Noms de régions, vus de loin seulement
   const REGIONS = [['Bordeaux', -0.5, 45.4], ['Loire', 0.4, 47.75], ['Bourgogne', 4.2, 47.65], ['Rhône', 4.3, 44.95], ['Provence', 6.4, 44.3], ['Languedoc', 2.9, 43.55], ['Alsace', 7.1, 48.85], ['Champagne', 4.2, 48.35],
     ['Sud-Ouest', 0.9, 43.75], ['Corse', 9.1, 41.9], ['Beaujolais', 4.0, 46.1], ['Toscane', 12.0, 42.6], ['Piémont', 8.0, 44.8], ['Rioja', -2.5, 42.4], ['Douro', -7.6, 41.2], ['Moselle', 7.0, 49.8], ['Catalogne', 1.4, 41.6], ['Sicile', 14.1, 37.6]]
     .map(([nom, lon, lat]) => [nom, ...xy(lon, lat)]);
   // Largeur de la vue => habitants qu'il faut pour voir le nom d'une ville
-  const SEUILS = [[500, 1.5e6], [300, 400000], [200, 150000], [120, 80000], [60, 20000], [40, 5000], [24, 1500], [0, 0]];
+  const SEUILS = [[500, 1.5e6], [300, 400000], [200, 150000], [120, 100000], [60, 20000], [40, 5000], [24, 1500], [0, 0]];
+  const VILLES = 200; // en dessous de cette largeur, on demande les villes d'au moins 20 000 habitants
   const CARRES = 60; // en dessous de cette largeur, on demande les petites villes et les villages
 
   const monde = $('monde');
@@ -92,7 +99,8 @@
   let attente = 0;
   const chargerCarres = () => {
     clearTimeout(attente);
-    if (vue[2] > CARRES) return;
+    if (!net && vue[2] <= VILLES) charger('carte-noms.php' + V + '&villes=1');
+    if (detail !== false || vue[2] > CARRES) return;
     attente = setTimeout(() => { // seulement quand la carte s'arrête
       const [x0, y0, l, h] = cadre();
       const [ouest, nord] = lonLat(x0, y0);
@@ -102,10 +110,31 @@
     }, 150);
   };
 
+  /* ---------- La carte détaillée ---------- */
+
+  let detail = null; // null : pas demandée ; 'attente' : elle se charge ; false : indisponible ; sinon { placer, enlever }
+  let net = false; // vrai quand elle est affichée
+  const script = (adresse) => new Promise((ok, non) => { document.head.append(el('script', { src: adresse + V, onload: ok, onerror: non })); });
+  let outil = null;
+  const chargerOutil = () => { outil = outil || Promise.all([script('assets/maplibre/maplibre-gl.js'), script('assets/js/cave-detail.js')]).catch((e) => { outil = null; throw e; }); return outil; };
+  const montrerDetail = (oui) => { net = oui; monde.classList.toggle('monde--net', oui); dessinerBientot(); };
+  const sansDetail = () => {
+    if (detail && detail.enlever) detail.enlever();
+    detail = false;
+    montrerDetail(false);
+    setTimeout(() => { if (detail === false) { detail = null; dessinerBientot(); } }, 60000); // nouvel essai plus tard
+  };
+  const lancerDetail = () => {
+    detail = 'attente';
+    chargerOutil().then(() => window.mmDetail($('detail'), centre(), () => montrerDetail(true), sansDetail)).then((d) => { detail = d; dessinerBientot(); }).catch(sansDetail);
+  };
+  const centre = () => ({ center: lonLat(vue[0], vue[1]), zoom: zoom() });
+
   /* ---------- Dessin ---------- */
 
   const unite = () => vue[2] / Math.min(...taille); // unités de la carte pour un pixel
   const cadre = () => { const u = unite(); return [vue[0] - (taille[0] * u) / 2, vue[1] - (taille[1] * u) / 2, taille[0] * u, taille[1] * u]; };
+  const zoom = () => Math.log2((360 * 22) / (512 * unite()));
   const rayon = (n) => 14 + Math.min(7, n / 3);
   const foncee = (hex) => { const [r, v, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.3 + v * 0.59 + b * 0.11 < 140; };
 
@@ -123,7 +152,7 @@
   const allerGroupe = (g) => {
     // On s'approche jusqu'à ce que les lieux se séparent
     const loin = Math.max(...g.lieux.map((l) => Math.hypot(l.x - g.x, l.y - g.y)));
-    if (vue[2] > PRES * 1.2 && loin > 0) {
+    if (vue[2] > pres() * 1.2 && loin > 0) {
       const xs = g.lieux.map((l) => l.x);
       const ys = g.lieux.map((l) => l.y);
       const large = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
@@ -134,24 +163,32 @@
   const dessiner = () => {
     const [x0, y0, l, h] = cadre();
     const u = unite();
-    carte.setAttribute('viewBox', [x0, y0, l, h].map((n) => n.toFixed(3)).join(' '));
+    const boite = [x0, y0, l, h].map((n) => n.toFixed(6)).join(' ');
+    carte.setAttribute('viewBox', boite);
+    const z = zoom();
+    const loin = z < DETAIL;
+    if (z > DETAIL - 1 && detail === null) { if (loin) chargerOutil().catch(() => {}); else lancerDetail(); }
+    monde.classList.toggle('monde--pres', net && !loin);
+    if (!net || z < DETAIL + 2) $('fond').setAttribute('viewBox', boite); // plus près, la carte détaillée le cache
     document.querySelectorAll('[data-vue]').forEach((b) => b.setAttribute('aria-pressed', String(VUES[b.dataset.vue].every((n, i) => n === vue[i]))));
 
     const groupes = grouper();
+    if (!loin && detail && detail.placer) detail.placer(centre(), groupes.map((g) => lonLat(g.x, g.y)));
     const pris = groupes.map((g) => { const r = (rayon(g.n) + 5) * u; return [g.x - r, g.y - r, g.x + r, g.y + r]; });
     const libre = (b) => { if (pris.some((p) => p[0] < b[2] && p[2] > b[0] && p[1] < b[3] && p[3] > b[1])) return false; pris.push(b); return true; };
     const dedans = (x, y) => x > x0 && x < x0 + l && y > y0 && y < y0 + h;
 
     // Régions, puis villes de la plus grande à la plus petite : un nom qui en toucherait un autre attend le prochain zoom
     const noms = [];
-    if (vue[2] > 110) {
+    const muet = net && !loin; // la carte détaillée écrit les noms elle-même
+    if (vue[2] > 110 && !muet) {
       for (const [nom, x, y] of REGIONS) {
         const d = nom.length * 3.9 * u;
         if (dedans(x, y) && libre([x - d, y - 13 * u, x + d, y + 4 * u])) noms.push(svg('text', { class: 'monde__region', x, y, 'font-size': 14 * u, 'text-anchor': 'middle' }, nom));
       }
     }
     const seuil = SEUILS.find(([w]) => vue[2] > w)[1];
-    for (const [nom, x, y, hab] of villes) {
+    for (const [nom, x, y, hab] of muet ? [] : villes) {
       if (hab < seuil || noms.length > 160) break;
       if (!dedans(x, y)) continue;
       const t = (hab >= 100000 ? 15 : hab >= 10000 ? 14 : 13) * u;
@@ -187,10 +224,10 @@
   /* ---------- Bouger et zoomer ---------- */
 
   const borner = (n, a, b) => Math.max(a, Math.min(b, n));
-  const aller = (x, y, w) => { vue = [borner(x, 0, 780), borner(y, 0, 740), borner(w, PRES, LOIN)]; dessinerBientot(); };
+  const aller = (x, y, w) => { vue = [borner(x, 0, 780), borner(y, 0, 740), borner(w, pres(), LOIN)]; dessinerBientot(); };
   // Zoome en gardant sous le doigt (ou la souris) le même point de la carte
   const zoomer = (k, px = taille[0] / 2, py = taille[1] / 2) => {
-    const w = borner(vue[2] * k, PRES, LOIN);
+    const w = borner(vue[2] * k, pres(), LOIN);
     const d = (vue[2] - w) / Math.min(...taille);
     aller(vue[0] + (px - taille[0] / 2) * d, vue[1] + (py - taille[1] / 2) * d, w);
   };
@@ -223,8 +260,8 @@
     const [x0, y0, large, haut] = cadre();
     if (l && l.x > x0 && l.x < x0 + large && l.y > y0 && l.y < y0 + haut) zoomer(k, (l.x - x0) / unite(), (l.y - y0) / unite()); else zoomer(k);
   };
-  $('plus').addEventListener('click', bouton(0.6));
-  $('moins').addEventListener('click', bouton(1 / 0.6));
+  $('plus').addEventListener('click', bouton(0.5));
+  $('moins').addEventListener('click', bouton(2));
   document.querySelectorAll('[data-vue]').forEach((b) => b.addEventListener('click', () => { vue = VUES[b.dataset.vue]; dessinerBientot(); }));
 
   /* ---------- À côté de la carte ---------- */
@@ -321,10 +358,10 @@
 
   new ResizeObserver(() => { taille = [monde.clientWidth || 1, monde.clientHeight || 1]; dessinerBientot(); }).observe(monde);
   taille = [monde.clientWidth || 1, monde.clientHeight || 1];
-  fetch('assets/carte.json' + V).then((r) => r.json()).then((c) => {
-    $('fond').replaceChildren(svg('path', { d: c.terre, class: 'monde__terre' }), svg('path', { d: c.france, class: 'monde__france' }), svg('path', { d: c.bords, class: 'monde__bords' }),
-      svg('path', { d: c.fleuves, class: 'monde__fleuves' }), svg('path', { d: c.france, class: 'monde__contour' }));
-  }).catch(() => window.mmMessage('Le fond de carte n\'a pas pu être chargé.'));
+  const F = window.mmFond;
+  $('fond').replaceChildren(svg('clipPath', { id: 'cote-terre' }, svg('path', { d: F.terre })), svg('path', { d: F.terre, class: 'monde__terre' }),
+    svg('image', { href: 'assets/relief.webp' + V, x: -52, y: -84, width: 900, height: 952, preserveAspectRatio: 'none', 'clip-path': 'url(#cote-terre)' }),
+    svg('path', { d: F.terre, class: 'monde__rivage' }), svg('path', { d: F.bords, class: 'monde__bords' }), svg('path', { d: F.fleuves, class: 'monde__fleuves' }), svg('path', { d: F.france, class: 'monde__contour' }));
   charger('carte-noms.php' + V);
   const demande = D.vins.find((v) => v.id === Number(new URLSearchParams(location.search).get('vin')));
   if (location.search) history.replaceState(null, '', 'cave-carte.php');
