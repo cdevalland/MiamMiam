@@ -70,7 +70,7 @@ function debut_page(array $o = []): void
         <form method="post" action="deconnexion.php">
           <?= champ_csrf() ?>
           <button type="submit" class="bouton">
-            <img src="assets/icones/couleur/porte.svg" alt="" width="24" height="24">
+            <img src="assets/icones/couleur/marche-arret.svg" alt="" width="24" height="24">
             <span class="bouton__texte">Déconnexion</span>
           </button>
         </form>
