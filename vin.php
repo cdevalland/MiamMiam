@@ -182,7 +182,7 @@ debut_page(['titre' => 'Vin', 'onglet' => $titre . ' ' . ($v['millesime'] ?? '')
       </section>
 
       <section class="carte-blanche carte-blanche--gauche carte-vin">
-        <div class="carte-vin__tete"><img src="assets/icones/couleur/saison.svg" alt="" width="30" height="30"><h2>Prix et mouvements</h2></div>
+        <div class="carte-vin__tete"><img src="assets/icones/couleur/saison.svg" alt="" width="30" height="30"><h2>Transactions</h2></div>
         <div class="vin__prix">
           <div><span class="petit">Prix d'achat moyen</span><strong id="prix-moyen"></strong></div>
           <div><span class="petit">Prix estimé</span><strong><?= $v['prix_estime'] !== null ? '≈ ' . e(euros($v['prix_estime'])) : '—' ?></strong></div>

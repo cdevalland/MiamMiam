@@ -1035,13 +1035,10 @@ details.choix-ajout { display: block; }
 .vin__prix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .vin__prix div { display: flex; flex-direction: column; justify-content: space-between; background: #fff; border: 2px solid var(--trait); border-radius: 16px; padding: 10px 14px; }
 .vin__prix strong { font-size: 21px; }
-.mouvement { border-bottom: 1px dashed #ecd5c8; }
-.mouvement summary { display: flex; gap: 10px; align-items: baseline; padding: 9px 0; list-style: none; cursor: pointer; }
-.mouvement summary::-webkit-details-marker { display: none; }
-.mouvement summary > span:first-of-type { flex: 1; overflow-wrap: anywhere; }
-.mouvement summary .petit { white-space: nowrap; }
-.mouvement p { margin: 0 0 6px 44px; }
-.mouvement__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.mouvement { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 6px 0; border-bottom: 1px dashed #ecd5c8; }
+.mouvement__texte { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; overflow-wrap: anywhere; }
+.mouvement__bouton { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: #f3e4db; cursor: pointer; }
+.mouvement__bouton:hover { background: #ffdccb; }
 .mouvement__plus, .mouvement__moins { min-width: 34px; color: #23784a; }
 .mouvement__moins { color: var(--tomate-ombre); }
 .fenetre__rappel { margin: 0; }

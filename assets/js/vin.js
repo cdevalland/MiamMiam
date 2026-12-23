@@ -50,18 +50,24 @@
     $('mouvements').replaceChildren(...(D.mouvements.length ? D.mouvements.map(ligne) : [el('p', { class: 'petit' }, 'Aucune bouteille entrée pour l\'instant.')]));
   };
 
+  let aEffacer = null; // la ligne dont on demande s'il faut l'effacer
   const ligne = (m) => {
     const entree = m.sens === 'entree';
     const vendeur = m.contact ? el('a', { class: 'lien', href: 'contact.php?id=' + m.contact }, m.vendeur) : m.vendeur;
     const detail = (entree ? [vendeur || (m.prix == null ? 'Entrée' : 'Achat'), m.prix != null && euros(m.prix) + (m.nombre > 1 ? ' pièce' : '')] : [m.raison]).filter(Boolean);
-    return el('details', { class: 'mouvement' },
-      el('summary', {},
-        el('strong', { class: entree ? 'mouvement__plus' : 'mouvement__moins' }, (entree ? '+' : '−') + m.nombre),
-        el('span', {}, detail.flatMap((x, i) => (i ? [' · ', x] : [x]))),
-        el('span', { class: 'petit' }, date(m.jour))),
-      el('p', { class: 'petit mouvement__actions' }, m.par && el('span', {}, 'Noté par ' + m.par + '.'),
-        entree && el('button', { type: 'button', class: 'mini', onclick: () => ouvrirAchat(m) }, 'Modifier'),
-        el('button', { type: 'button', class: 'lien-bouton lien-bouton--rouge', onclick: () => agir('cave-annuler', { mouvement: m.id }).then(() => dire('Ligne effacée.'), (e) => dire(e.message)) }, 'Effacer cette ligne')));
+    const signe = el('strong', { class: entree ? 'mouvement__plus' : 'mouvement__moins' }, (entree ? '+' : '−') + m.nombre);
+    const image = (nom) => el('img', { src: 'assets/icones/couleur/' + nom + '.svg', alt: '', width: 22, height: 22 });
+    // La question remplace la ligne : effacer un achat retire ses bouteilles de la cave
+    if (aEffacer === m.id) {
+      const garder = el('button', { type: 'button', class: 'mini', onclick: () => { aEffacer = null; rendre(); } }, 'Non');
+      return el('div', { class: 'mouvement' }, signe, el('span', { class: 'mouvement__texte' }, 'Effacer ?'),
+        el('button', { type: 'button', class: 'mini mini--danger', onclick: () => { aEffacer = null; agir('cave-annuler', { mouvement: m.id }).then(() => dire('Ligne effacée.'), (e) => { rendre(); dire(e.message); }); } }, 'Oui, effacer'), garder);
+    }
+    const quoi = (entree ? 'l\'achat' : 'la sortie') + ' du ' + date(m.jour);
+    return el('div', { class: 'mouvement' }, signe,
+      el('span', { class: 'mouvement__texte' }, el('span', {}, detail.flatMap((x, i) => (i ? [' · ', x] : [x]))), el('span', { class: 'petit' }, date(m.jour) + (m.par ? ' · ' + m.par : ''))),
+      entree && el('button', { type: 'button', class: 'mouvement__bouton', title: 'Modifier', 'aria-label': 'Modifier ' + quoi, onclick: () => ouvrirAchat(m) }, image('crayon')),
+      el('button', { type: 'button', class: 'mouvement__bouton', title: 'Effacer', 'aria-label': 'Effacer ' + quoi, onclick: () => { aEffacer = m.id; rendre(); $('mouvements').querySelector('.mini--danger').focus(); } }, image('poubelle')));
   };
 
   /* ---------- Quand le boire : barre du temps ---------- */
