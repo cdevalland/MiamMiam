@@ -201,6 +201,8 @@ départ avec Type de plat, Source, Régime, Saison, Occasion), `mm_recettes`,
 `mm_recettes_libelles`, `mm_ingredients` (lignes d'ingrédients analysées), `mm_photos`,
 `mm_notes` (une note par membre), `mm_cuisinees` (« je l'ai faite »), `mm_liens` (recettes liées).
 
+Table créée par l'étape 18 : `mm_garde_manger` (produits suivis dans le garde-manger du foyer, leur état et leur date).
+
 Tables créées par l'étape 16 : `mm_reserves_lieux` (congélateurs et leurs tiroirs), `mm_reserves_produits` (ce qu'ils contiennent) et
 `mm_reserves_habitues` (« Déjà congelés »). La colonne `congelateur` de `mm_foyers` garde les durées de conservation réglées par le foyer.
 
@@ -302,3 +304,4 @@ la partie correspondante existera.
 | 23/12/2026 | Fiche d'un vin : bouton « Modifier » sur un achat déjà noté (nombre, prix, vendeur, date). Rien à faire sur le serveur. |
 | 23/12/2026 | Étape 16 de la base : congélateur du foyer (tables `mm_reserves_lieux`, `mm_reserves_produits` et `mm_reserves_habitues`, colonne `congelateur` dans `mm_foyers`), page `congelateur.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 23/12/2026 | Étape 17 de la base : adresse des vignerons sur la carte de la cave (colonnes `situe`, `lon` et `lat` dans `mm_vins_contacts`), trouvée par le service de l'IGN (`data.geopf.fr`). **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
+| 23/12/2026 | Étape 18 de la base : garde-manger du foyer (table `mm_garde_manger`), page `garde-manger.php`, liens avec les courses, les recettes et le planning. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |

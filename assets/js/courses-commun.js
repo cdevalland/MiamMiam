@@ -38,6 +38,11 @@
 
   const estMaison = (nom, maison) => { const k = cle(nom); return maison.some((m) => contient(k, cle(m))); };
 
+  // Ce que le garde-manger sait d'un ingrédient (voir garde_etats dans inc/garde-manger.php) :
+  // { oui : il y en a, donc pas à racheter ; note : à écrire sous son nom }, ou null s'il n'est pas suivi
+  const NOTES_GARDE = { plein: 'il y en a au garde-manger', bas: 'bientôt fini au garde-manger', vide: 'fini au garde-manger' };
+  const auGarde = (nom, garde) => { const e = (garde || {})[cle(nomCourt(nom))]; return e ? { oui: e === 'plein', note: NOTES_GARDE[e] } : null; };
+
   /* ---------- Quantités ---------- */
 
   // Poids en grammes et volumes en millilitres, pour pouvoir additionner
@@ -189,7 +194,7 @@
 
   /* ---------- Ajouter une recette ---------- */
 
-  // o : { recette, listes, liste (choisie au départ), maison, portions (facultatif), autre (facultatif), ajouter(listeId, lignes) }
+  // o : { recette, listes, liste (choisie au départ), maison, garde, portions (facultatif), autre (facultatif), ajouter(listeId, lignes) }
   const fenetreRecette = (o) => {
     const r = o.recette;
     // Sans nombre de personnes, on choisit combien de fois faire la recette
@@ -197,7 +202,11 @@
     const pas = base >= 1 && Number.isInteger(base) ? 1 : base;
     let n = o.portions || base;
     let liste = o.listes.some((l) => l.id === o.liste) ? o.liste : o.listes[0].id;
-    const ingr = r.ingredients.map((i) => ({ ...i, maison: estMaison(i.n, o.maison), oui: !estMaison(i.n, o.maison) }));
+    const ingr = r.ingredients.map((i) => {
+      const maison = estMaison(i.n, o.maison);
+      const garde = auGarde(i.n, o.garde);
+      return { ...i, note: maison ? 'toujours à la maison' : garde && garde.note, oui: !maison && !(garde && garde.oui) };
+    });
     let envoi = false;
     const arrondir = (q, u) => ajuster(q, u, n / base);
     const txtN = () => nb(n) + ' ' + (r.portions ? r.unite || '' : 'fois');
@@ -214,7 +223,7 @@
           return el('div', { class: 'course' }, el('button', { type: 'button', class: 'course__prendre' + (i.oui ? '' : ' course--non'), 'aria-pressed': String(i.oui), 'data-f': 'i' + k,
             onclick: () => { i.oui = !i.oui; f.maj(corps(), pied()); } },
             el('span', { class: 'case' + (i.oui ? ' case--on' : ''), 'aria-hidden': 'true' }, i.oui ? '✓' : ''),
-            el('span', { class: 'course__nom' }, el('strong', {}, majuscule(i.n)), i.maison ? el('small', {}, 'toujours à la maison') : null),
+            el('span', { class: 'course__nom' }, el('strong', {}, majuscule(i.n)), i.note ? el('small', {}, i.note) : null),
             el('span', { class: 'course__qte' }, b ? quantiteTxt(b.q, b.u, false) : '')));
         })),
       o.listes.length > 1 ? el('div', {}, el('strong', { class: 'courses-fen__titre' }, 'Dans quelle liste ?'),
@@ -236,5 +245,5 @@
     const f = fenetre(r.titre, corps(), pied());
   };
 
-  window.mmCourses = { el, icone, iconeRayon, uid, norm, cle, contient, majuscule, nomCourt, estMaison, FACTEURS, enBase, quantiteTxt, ajuster, total, lire, RAYONS, deviner, fenetre, fermer, garderFocus, bulleListe, fenetreRecette };
+  window.mmCourses = { el, icone, iconeRayon, uid, norm, cle, contient, majuscule, nomCourt, estMaison, auGarde, FACTEURS, enBase, quantiteTxt, ajuster, total, lire, RAYONS, deviner, fenetre, fermer, garderFocus, bulleListe, fenetreRecette };
 })();

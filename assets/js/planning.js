@@ -485,18 +485,23 @@
         r.ingredients.forEach((i) => {
           const n = C.nomCourt(i.n);
           const k = cle(n);
-          if (!groupes.has(k)) { const maison = C.estMaison(i.n, x.maison); groupes.set(k, { k, n, maison, oui: !maison, lignes: [] }); }
+          if (!groupes.has(k)) {
+            const maison = C.estMaison(i.n, x.maison);
+            const garde = C.auGarde(i.n, x.garde);
+            const oui = !maison && !(garde && garde.oui);
+            groupes.set(k, { k, n, oui, deja: !oui, note: maison ? 'toujours à la maison' : garde && garde.note, lignes: [] });
+          }
           groupes.get(k).lignes.push({ n, q: C.ajuster(i.q, i.u, parPersonne ? p.pers / r.portions : 1), u: i.u, r: r.titre });
         });
       });
-      const ingr = Array.from(groupes.values()).sort((a, b) => a.maison - b.maison);
+      const ingr = Array.from(groupes.values()).sort((a, b) => a.deja - b.deja);
       let liste = x.listes[0].id;
       let envoi = false;
       const corps = () => [
         el('div', {}, el('p', { class: 'petit' }, (choisis.length > 1 ? choisis.length + ' recettes regroupées.' : '1 recette.') + ' Décoche ce que tu as déjà.'),
           entieres.size ? el('p', { class: 'petit' }, 'Quantités de la recette entière : ' + Array.from(entieres).join(', ') + '.') : null,
           ingr.map((i) => cochable('i' + i.k, i.oui, () => { i.oui = !i.oui; maj(); },
-            el('span', { class: 'course__nom' }, el('strong', {}, i.n), el('small', {}, i.maison ? 'toujours à la maison' : Array.from(new Set(i.lignes.map((l) => l.r))).join(', '))),
+            el('span', { class: 'course__nom' }, el('strong', {}, i.n), el('small', {}, Array.from(new Set(i.deja ? [i.note] : [...i.lignes.map((l) => l.r), i.note])).filter(Boolean).join(', '))),
             el('span', { class: 'course__qte' }, C.total(i.lignes))))),
         x.listes.length > 1 ? el('div', {}, el('strong', { class: 'courses-fen__titre' }, 'Dans quelle liste ?'),
           el('div', { class: 'bulles' }, x.listes.map((l) => C.bulleListe(l, l.id === liste, () => { liste = l.id; maj(); })))) : null,

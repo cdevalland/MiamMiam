@@ -74,7 +74,7 @@ button { font: inherit; color: inherit; }
 .marque > img { width: 56px; height: 56px; filter: drop-shadow(0 3px 3px #0003); }
 .marque { min-width: 0; }
 .marque__texte { display: flex; flex-direction: column; min-width: 0; }
-.marque__nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; font-size: clamp(26px, 5vw, 34px); line-height: 1; letter-spacing: .01em; }
+.marque__nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; font-size: clamp(26px, 5vw, 34px); line-height: 1; padding-bottom: .12em; margin-bottom: -.12em; letter-spacing: .01em; }
 .marque__qui {
   display: inline-flex; align-items: center; gap: 6px;
   margin-top: 4px; font-size: 15px; opacity: .95;
@@ -1380,4 +1380,45 @@ button.coord[aria-pressed=true] { background: var(--encre); color: #fff; }
   .congelo__tiroir { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 12px; }
   .congelo__numero { width: 100%; display: flex; align-items: center; }
   .congelo__numero i { margin: 0 auto; transform: translateX(-22px); }
+}
+
+/* ---------- Garde-manger ---------- */
+
+.gm { display: grid; gap: 22px; }
+.gm__etat { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 4px 13px 4px 9px; border: 2px solid; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; color: var(--encre); cursor: pointer; }
+.gm__etat--plein { background: #e3f6ec; border-color: #3aa66a; }
+.gm__etat--bas { background: #fff1c9; border-color: #d99a06; }
+.gm__etat--vide { background: #fde3dc; border-color: var(--tomate); }
+.gm__bocal { width: 20px; height: 24px; flex: none; }
+.gm .rayon__carte { padding-bottom: 6px; }
+.gm__ligne { display: flex; align-items: center; gap: 8px; border-top: 1px dashed #ecd5c8; padding: 5px 0; }
+.gm__nom { flex: 1; min-height: 46px; display: flex; flex-direction: column; justify-content: center; padding: 4px; border: 0; background: none; font: inherit; line-height: 1.3; text-align: left; color: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.gm__nom strong { font-weight: 600; font-size: 18px; }
+.gm__nom small { font-size: 14px; color: var(--doux); }
+.gm__nom small.gm__presse { color: #8a4b00; font-weight: 600; }
+.gm__ligne--vide .gm__nom strong { color: var(--doux); }
+.gm__racheter { background: #fff1c9; border-radius: 24px; padding: 16px; box-shadow: 0 5px 0 #f0d688; }
+.gm__racheter-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.gm__racheter-tete h2 { margin: 0 auto 0 0; font-size: 21px; }
+.gm__racheter .bulle { background: #fff; color: var(--encre); border-color: #d99a06; }
+.gm__racheter .bulle--on { background: #e3f6ec; border-color: #3aa66a; }
+.gm__racheter .petit { margin: 10px 0 0; color: #5a463b; }
+.gm__choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.gm__choix button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 10px 4px; border: 2px solid var(--trait); border-radius: 20px; background: #fff; font: inherit; font-weight: 600; line-height: 1.15; color: var(--encre); cursor: pointer; }
+.gm__choix .gm__bocal { width: 34px; height: 41px; }
+.gm__date { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 14px; }
+.gm__date .champ { flex: 1 1 200px; }
+.gm__choix .gm__etat--plein { background: #e3f6ec; border-color: #3aa66a; }
+.gm__choix .gm__etat--bas { background: #fff1c9; border-color: #d99a06; }
+.gm__choix .gm__etat--vide { background: #fde3dc; border-color: var(--tomate); }
+.encadre.gm__bientot { margin: 0; }
+.gm__frais { align-self: flex-start; }
+.page-garde-manger .vide { margin: 0; }
+#vide-bouton[hidden], .gm__date .lien-bouton[hidden] { display: none; }
+@media (max-width: 420px) {
+  .gm__etat { padding-right: 10px; font-size: 14.5px; }
+  .gm__choix { gap: 8px; font-size: 15.5px; }
+  .page-garde-manger .marque { gap: 8px; }
+  .page-garde-manger .marque > img { width: 42px; height: 42px; }
+  .page-garde-manger .marque__nom { font-size: 19px; }
 }

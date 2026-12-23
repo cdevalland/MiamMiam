@@ -1,6 +1,6 @@
 <?php
 /*
- * Réserves du foyer : le congélateur (le garde-manger pourra utiliser les mêmes tables, avec un autre « genre »).
+ * Réserves du foyer : le congélateur. Le garde-manger, sans tiroirs ni quantités, a sa propre table (inc/garde-manger.php).
  *
  * Un appareil (A, B…) a des tiroirs numérotés, avec un nom facultatif. « A2 » : appareil A, tiroir 2.
  * Une ligne = un produit rangé un jour donné. Le même plat congelé deux fois fait deux lignes, chacune avec sa date.
