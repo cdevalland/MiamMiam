@@ -295,3 +295,5 @@ la partie correspondante existera.
 | 23/12/2026 | Étape 12 de la base : plan de la cave (tables `mm_vins_lieux` et `mm_vins_places`), page `cave-plan.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 23/12/2026 | Étapes 13 et 14 de la base : contacts de la cave (tables `mm_vins_contacts` et `mm_vins_contacts_differents`), pages `contacts.php` et `contact.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 23/12/2026 | Étape 15 de la base : carte de la cave (colonnes `lieu`, `lon` et `lat` dans `mm_vins`), page `cave-carte.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
+| 23/12/2026 | Statistiques de la cave : page `cave-stats.php` (onglet « Stats »). Rien à faire sur le serveur. |
+| 23/12/2026 | Fiche d'un vin : bouton « Modifier » sur un achat déjà noté (nombre, prix, vendeur, date). Rien à faire sur le serveur. |

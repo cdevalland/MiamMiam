@@ -59,7 +59,8 @@
         el('strong', { class: entree ? 'mouvement__plus' : 'mouvement__moins' }, (entree ? '+' : '−') + m.nombre),
         el('span', {}, detail.flatMap((x, i) => (i ? [' · ', x] : [x]))),
         el('span', { class: 'petit' }, date(m.jour))),
-      el('p', { class: 'petit' }, (m.par ? 'Noté par ' + m.par + '. ' : '') + 'Une erreur ? ',
+      el('p', { class: 'petit mouvement__actions' }, m.par && el('span', {}, 'Noté par ' + m.par + '.'),
+        entree && el('button', { type: 'button', class: 'mini', onclick: () => ouvrirAchat(m) }, 'Modifier'),
         el('button', { type: 'button', class: 'lien-bouton lien-bouton--rouge', onclick: () => agir('cave-annuler', { mouvement: m.id }).then(() => dire('Ligne effacée.'), (e) => dire(e.message)) }, 'Effacer cette ligne')));
   };
 
@@ -161,13 +162,14 @@
   /* ---------- Fenêtres Sortir et Ajouter ---------- */
 
   let n = 1;
+  let corrige = null; // l'achat qu'on modifie, ou null pour un nouvel achat
   let raison = 'bue';
   let noteSortie = null; // null : pas touchée
   let prises = []; // places des bouteilles qu'on sort
-  const compter = (form, max) => {
-    n = Math.max(1, Math.min(max, n));
+  const compter = (form, max, min = 1) => {
+    n = Math.max(min, Math.min(max, n));
     form.querySelector('[data-nombre]').textContent = n;
-    form.querySelector('[data-pas="-1"]').disabled = n <= 1;
+    form.querySelector('[data-pas="-1"]').disabled = n <= min;
     form.querySelector('[data-pas="1"]').disabled = n >= max;
   };
   // Les bouteilles pas rangées n'ont pas de place à libérer : on ne demande laquelle que si le vin est sur le plan
@@ -188,7 +190,8 @@
     etoiles($('etoiles-sortie'), noteSortie == null ? D.note || 0 : noteSortie, (k) => { noteSortie = k; rendreSortie(); });
     $('form-sortie').querySelector('[type=submit]').textContent = 'Sortir ' + pluriel(n, 'bouteille');
   };
-  const rendreAchat = () => compter($('form-achat'), 999);
+  // On ne peut pas retirer d'un achat des bouteilles déjà sorties
+  const rendreAchat = () => compter($('form-achat'), 999, corrige ? Math.max(1, corrige.nombre - D.stock) : 1);
 
   const preparer = (form, dessin) => {
     form.querySelectorAll('[data-pas]').forEach((b) => b.addEventListener('click', () => { n += Number(b.dataset.pas); dessin(); }));
@@ -203,14 +206,26 @@
     ouvrir(id);
   };
   $('ouvrir-sortie').addEventListener('click', () => { n = 1; raison = 'bue'; noteSortie = null; prises = []; ouvrirForm('sortie', $('form-sortie'), rendreSortie); });
-  $('ouvrir-achat').addEventListener('click', () => { n = 6; ouvrirForm('achat', $('form-achat'), rendreAchat); });
+  const ouvrirAchat = (m) => {
+    corrige = m;
+    n = m ? m.nombre : 6;
+    $('achat-titre').textContent = m ? 'Modifier cet achat' : 'Ajouter des bouteilles';
+    $('form-achat').querySelector('[type=submit]').textContent = m ? 'Enregistrer' : 'Ajouter à la cave';
+    ouvrirForm('achat', $('form-achat'), rendreAchat);
+    if (!m) return;
+    const champs = $('form-achat').elements;
+    champs.prix.value = m.prix == null ? '' : m.prix.toFixed(2).replace('.', ',');
+    champs.vendeur.value = m.vendeur;
+    champs.jour.value = m.jour;
+  };
+  $('ouvrir-achat').addEventListener('click', () => ouvrirAchat(null));
 
-  const envoyer = (form, donnees, message, action) => {
+  const envoyer = (form, donnees, message, action, api = 'cave-mouvement') => {
     const bouton = form.querySelector('[type=submit]');
     const erreur = form.querySelector('[data-erreur]');
     bouton.disabled = true; // un double toucher ne compte qu'une fois
     erreur.hidden = true;
-    agir('cave-mouvement', { ...donnees, nombre: n, jour: form.elements.jour.value })
+    agir(api, { ...donnees, nombre: n, jour: form.elements.jour.value })
       .then(() => { fermer(); dire(message(), action && action()); })
       .catch((e) => { erreur.textContent = e.message; erreur.hidden = false; })
       .finally(() => { bouton.disabled = false; });
@@ -223,7 +238,12 @@
   $('form-achat').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const nb = n;
-    envoyer(ev.target, { sens: 'entree', prix: ev.target.elements.prix.value, vendeur: ev.target.elements.vendeur.value },
+    const achat = { prix: ev.target.elements.prix.value, vendeur: ev.target.elements.vendeur.value };
+    if (corrige) {
+      envoyer(ev.target, { ...achat, mouvement: corrige.id }, () => 'Achat corrigé.', null, 'cave-achat');
+      return;
+    }
+    envoyer(ev.target, { sens: 'entree', ...achat },
       () => pluriel(nb, 'bouteille') + (nb > 1 ? ' ajoutées.' : ' ajoutée.'),
       () => (D.plan ? { nom: 'Ranger', lien: 'cave-plan.php?ranger=' + D.id } : null));
   });
