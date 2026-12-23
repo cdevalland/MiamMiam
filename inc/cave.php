@@ -148,6 +148,16 @@ function cave_vins(int $foyerId, int $moiId, ?int $id = null): array
     }, $st->fetchAll());
 }
 
+/** Toutes les entrées et sorties du foyer, de la plus récente à la plus ancienne, pour cave-chiffres.php. */
+function cave_mouvements(int $foyerId): array
+{
+    $st = bdd()->prepare('SELECT m.vin_id, m.sens, m.nombre, m.jour, m.prix, m.raison, m.contact_id FROM ' . table('vins_mouvements') . ' m
+        JOIN ' . table('vins') . ' v ON v.id = m.vin_id WHERE v.foyer_id = ? ORDER BY m.jour DESC, m.id DESC');
+    $st->execute([$foyerId]);
+    return array_map(fn($m) => ['vin' => (int) $m['vin_id'], 'sens' => $m['sens'], 'n' => (int) $m['nombre'], 'jour' => $m['jour'], 'prix' => $m['prix'] === null ? null : (float) $m['prix'],
+        'raison' => $m['raison'], 'contact' => $m['contact_id'] === null ? null : (int) $m['contact_id']], $st->fetchAll());
+}
+
 /** Un vin de ma cave, ou null s'il n'existe pas ou appartient à un autre foyer. */
 function vin_charger(int $id, array $moi): ?array
 {

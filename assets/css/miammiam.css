@@ -1184,7 +1184,6 @@ button.coord[aria-pressed=true] { background: var(--encre); color: #fff; }
 #reunir-noms p { margin: 0; }
 @media (max-width: 820px) { .contacts { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
-  .onglets a { padding: 4px 14px; }
   .contact__actions .pilule { flex: 1 1 40%; justify-content: center; }
   .contact__champs { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1241,4 +1240,62 @@ button.coord[aria-pressed=true] { background: var(--encre); color: #fff; }
 .monde__propos { display: grid; gap: 8px; }
 .monde__sources { margin: 18px 0 0; }
 @media (max-width: 900px) { .carte-duo { grid-template-columns: minmax(0, 1fr); } .monde { position: relative; top: 0; height: 400px; } }
-@media (max-width: 640px) { .monde { margin: 0 -20px; border-radius: 0; height: 380px; } .monde__credits { font-size: 13px; padding: 4px 10px; } .monde__credits .cache-tel { display: none; } .onglets a { padding: 4px 9px; } }
+@media (max-width: 640px) { .monde { margin: 0 -20px; border-radius: 0; height: 380px; } .monde__credits { font-size: 13px; padding: 4px 10px; } .monde__credits .cache-tel { display: none; } }
+
+/* Chiffres de la cave */
+.onglets button { min-height: 44px; padding: 4px 18px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 600; color: var(--doux); white-space: nowrap; cursor: pointer; }
+.onglets button[aria-pressed=true] { background: #fff; color: var(--encre); box-shadow: 0 3px 0 #e2d4cc; }
+.ch-choix { align-self: flex-start; max-width: 100%; overflow-x: auto; background: #f3e4db; }
+.ch-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.ch-tuiles div { display: flex; flex-direction: column; min-width: 0; padding: 14px 18px; border-radius: 22px; background: var(--carte); box-shadow: 0 5px 0 var(--trait); }
+.ch-tuiles strong { font-size: 32px; line-height: 1.15; white-space: nowrap; }
+.ch-cartes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
+.ch-cartes > * { min-width: 0; margin: 0; }
+.ch-large { grid-column: 1 / -1; }
+.ch-cartes button:not(.onglets button):not(.lien-bouton) { border: 0; border-radius: 12px; background: none; font: inherit; color: inherit; cursor: pointer; }
+.ch-cartes button:not(.onglets button):not(.lien-bouton):hover { background: #ffeee4; }
+.ch-anneau { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: center; }
+.ch-anneau svg { display: block; width: 100%; max-width: 200px; margin: 0 auto; }
+.ch-anneau path { stroke: var(--carte); stroke-width: 2.5; cursor: pointer; }
+.ch-anneau path:hover { opacity: .82; }
+.ch-anneau text { fill: var(--encre); }
+.ch-anneau .ch-anneau__mot { fill: var(--doux); }
+.ch-part { width: calc(100% + 16px); min-height: 44px; margin: 0 -8px; padding: 4px 8px; display: flex; align-items: center; gap: 10px; text-align: left; }
+.ch-part i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #0002; flex: none; }
+.ch-part > span:nth-child(2) { flex: 1; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
+.ch-part .petit { min-width: 3em; text-align: right; }
+.ch-barre { width: calc(100% + 16px); min-height: 44px; margin: 0 -8px; padding: 4px 8px; display: grid; grid-template-columns: minmax(112px, 34%) minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; }
+.ch-barre > span:first-child { line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.ch-barre__piste { height: 22px; }
+.ch-barre__piste i { display: block; height: 100%; min-width: 4px; border-radius: 0 5px 5px 0; background: #9a3b8c; }
+.ch-barre strong { min-width: 2.2em; text-align: right; white-space: nowrap; }
+.ch-colonnes { display: flex; gap: 2px; }
+.ch-colonne { flex: 1 1 0; min-width: 0; padding: 6px 0 4px; display: flex; flex-direction: column; }
+.ch-colonne__zone { width: 100%; height: 170px; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-bottom: 2px solid #d8c3b6; }
+.ch-colonne__barre { width: min(24px, 42%); display: flex; flex-direction: column; align-items: center; }
+.ch-colonne__barre:only-child { width: min(48px, 72%); }
+.ch-colonne__barre span { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.ch-colonne__barre i { width: 100%; border-radius: 5px 5px 0 0; }
+.ch-colonne__nom { width: 100%; padding-top: 6px; font-size: 15px; line-height: 1.2; text-align: center; color: var(--doux); }
+.ch-court { display: none; }
+.ch-prune { background: #9a3b8c; }
+.ch-entree { background: #2f7fb5; }
+.ch-sortie { background: #d9822b; }
+.ch-legende { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
+.ch-legende span { display: inline-flex; align-items: center; gap: 8px; }
+.ch-legende i { width: 14px; height: 14px; border-radius: 4px; }
+.ch-contact { margin-top: 14px; }
+@media (max-width: 820px) { .ch-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ch-cartes { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .onglets a { padding: 4px 11px; }
+  .onglets button { padding: 4px 10px; }
+  .ch-tuiles div { padding: 12px 14px; }
+  .ch-tuiles strong { font-size: 26px; }
+  .ch-long { display: none; }
+  .ch-court { display: block; }
+}
+@media (max-width: 420px) {
+  .onglets:not(.ch-choix, .monde__vues) { display: flex; width: 100%; gap: 0; }
+  .onglets a { flex: 1 1 auto; justify-content: center; padding: 4px 5px; font-size: 15.5px; }
+  .ch-anneau { grid-template-columns: minmax(0, 1fr); }
+}

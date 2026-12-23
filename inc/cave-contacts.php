@@ -330,7 +330,7 @@ function contacts_demenager(int $de, int $vers): void
 function onglets_cave(string $ici): string
 {
     $r = '';
-    foreach (['cave.php' => 'Vins', 'cave-plan.php' => 'Plan', 'contacts.php' => 'Contacts', 'cave-carte.php' => 'Carte'] as $page => $nom) {
+    foreach (['cave.php' => 'Vins', 'cave-plan.php' => 'Plan', 'contacts.php' => 'Contacts', 'cave-carte.php' => 'Carte', 'cave-chiffres.php' => 'Chiffres'] as $page => $nom) {
         $r .= '<a href="' . $page . '"' . ($page === $ici ? ' aria-current="page"' : '') . '>' . $nom . '</a>';
     }
     return '<nav class="onglets" aria-label="Cave">' . $r . '</nav>';
