@@ -6,6 +6,7 @@
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/oauth.php';
 require __DIR__ . '/inc/courses.php';
+require __DIR__ . '/inc/exemples-ia.php';
 
 $moi = exiger_connexion();
 $tU = table('utilisateurs');
@@ -189,8 +190,26 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
           <li>Valide, puis touche « Autoriser Mistral » quand MiamMiam te le demande.</li>
         </ol>
       </details>
-      <p class="petit">Envoie ensuite une photo de la page et écris par exemple : « Crée cette recette dans MiamMiam,
-        source IG Bas ». Tu reçois un lien pour garder la photo de la page dans la recette.</p>
+      <details class="mode-emploi">
+        <summary>Quelques exemples d'utilisation</summary>
+        <p class="petit">Dans Claude ou Mistral, envoie la photo s'il y en a une, puis écris une de ces phrases, à adapter à ta façon.</p>
+        <?php foreach (exemples_ia() as $titre => $partie): ?>
+          <h3><?= e($titre) ?></h3>
+          <?php if ($partie['aide'] !== ''): ?><p class="petit"><?= e($partie['aide']) ?></p><?php endif; ?>
+          <ul class="exemples-ia">
+            <?php foreach ($partie['exemples'] as [$envoi, $phrase, $suite]): ?>
+              <li>
+                <div>
+                  <?php if ($envoi !== ''): ?><small><?= e($envoi) ?></small><?php endif; ?>
+                  <p>«&nbsp;<?= e($phrase) ?>&nbsp;»</p>
+                  <?php if ($suite !== ''): ?><p class="petit"><?= e($suite) ?></p><?php endif; ?>
+                </div>
+                <button type="button" class="mini" data-copier="<?= e($phrase) ?>" data-copie="Phrase copiée" aria-label="Copier la phrase : <?= e($phrase) ?>">Copier</button>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endforeach; ?>
+      </details>
     <?php endif; ?>
   </section>
 

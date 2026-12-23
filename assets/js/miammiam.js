@@ -36,7 +36,7 @@
     const c = ev.target.closest('[data-copier]');
     if (c) {
       const copie = navigator.clipboard ? navigator.clipboard.writeText(c.dataset.copier) : Promise.reject();
-      copie.then(() => afficher('Adresse copiée'), () => afficher('Copie impossible : sélectionne l\'adresse à la main'));
+      copie.then(() => afficher(c.dataset.copie || 'Adresse copiée'), () => afficher('Copie impossible : sélectionne le texte à la main'));
     }
   });
 

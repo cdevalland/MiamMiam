@@ -272,6 +272,15 @@ code { background: var(--carte); padding: 1px 6px; border-radius: 6px; font-size
 .mode-emploi { margin-top: 14px; }
 .mode-emploi summary { min-height: 40px; font-weight: 600; cursor: pointer; }
 .mode-emploi ol { margin: 6px 0; padding-left: 24px; display: grid; gap: 10px; }
+.mode-emploi h3 { font-size: 18px; margin: 20px 0 4px; }
+.mode-emploi h3 + .petit { margin: 0 0 8px; }
+.exemples-ia { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.exemples-ia li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: #fff; }
+.exemples-ia li > div { flex: 1; min-width: 0; }
+.exemples-ia p { margin: 0; }
+.exemples-ia small { display: block; font-size: 14px; font-weight: 600; color: var(--doux); }
+.exemples-ia .mini { flex: none; }
+@media (max-width: 520px) { .exemples-ia li { flex-direction: column; align-items: stretch; gap: 8px; } .exemples-ia .mini { align-self: flex-end; } }
 .a-copier { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
 .a-copier code { background: #f6ece6; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; }
 
