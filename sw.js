@@ -3,11 +3,11 @@
 // Fichiers fixes (styles, police, icônes) : copie locale d'abord.
 // Changer VERSION à chaque modification de ces fichiers.
 
-const VERSION = 'miammiam-0.19.2';
+const VERSION = 'miammiam-0.20.0';
 const FICHIERS = [
   './',
-  'assets/css/miammiam.css?v=0.19.2',
-  'assets/js/miammiam.js?v=0.19.2',
+  'assets/css/miammiam.css?v=0.20.0',
+  'assets/js/miammiam.js?v=0.20.0',
   'assets/fonts/fredoka-latin.woff2',
   'assets/icones/3d/cuisinier.webp',
   'assets/icones/3d/recettes.webp',
@@ -20,9 +20,9 @@ const FICHIERS = [
   'assets/icones/couleur/cle.svg',
   'assets/icones/couleur/personne.svg',
   // Page Courses : elle doit marcher sans réseau, au magasin
-  'assets/js/courses-commun.js?v=0.19.2',
-  'assets/js/courses.js?v=0.19.2',
-  'assets/js/planning.js?v=0.19.2',
+  'assets/js/courses-commun.js?v=0.20.0',
+  'assets/js/courses.js?v=0.20.0',
+  'assets/js/planning.js?v=0.20.0',
   'assets/icones/couleur/assiette.svg',
   'assets/icones/couleur/etoile.svg',
   'assets/icones/couleur/marche-arret.svg',
