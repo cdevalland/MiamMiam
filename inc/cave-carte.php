@@ -5,7 +5,8 @@
  * inc/donnees/lieux.tsv, un lieu par ligne, du plus peuplé au moins peuplé :
  *   clé (nom sans accents ni espaces), pays (ISO), nom, codes postaux, longitude, latitude, habitants (-1 : ancienne commune).
  * Sources : communes de France, découpage administratif d'Etalab (Licence Ouverte 2.0) ; autres villes, GeoNames (CC BY 4.0).
- * assets/carte.json : contours et fleuves, Natural Earth (domaine public).
+ * assets/js/cave-fond.js : contours et fleuves, Natural Earth (domaine public).
+ * assets/relief.webp : relief vu de loin, calculé à partir de Terrain Tiles (altitudes EU-DEM et autres).
  */
 
 declare(strict_types=1);

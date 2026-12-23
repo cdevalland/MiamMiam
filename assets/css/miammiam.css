@@ -1191,17 +1191,29 @@ button.coord[aria-pressed=true] { background: var(--encre); color: #fff; }
 
 /* Carte de la cave */
 .carte-duo { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
-.monde { position: sticky; top: 16px; height: min(620px, calc(100vh - 32px)); border-radius: 24px; overflow: hidden; background: #d5e9f2; box-shadow: 0 5px 0 #b9d6e3; }
-.monde > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
-.monde > svg:active { cursor: grabbing; }
+.monde { position: sticky; top: 16px; height: min(620px, calc(100vh - 32px)); border-radius: 24px; overflow: hidden; background: #a9dbf0; box-shadow: 0 5px 0 #8cc3dc; }
+/* De loin : #fond ; de près : #detail (OpenStreetMap) ; par-dessus, les noms et les pastilles (#carte) */
+.monde > svg, .monde__detail { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; }
+.monde > #carte { touch-action: none; cursor: grab; }
+.monde > #carte:active { cursor: grabbing; }
 .monde path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
-.monde .monde__terre { fill: #f3ece2; }
-.monde .monde__france { fill: #fff9ec; }
-.monde__bords { stroke: #d9c9b8; stroke-width: 1.5; }
-.monde__fleuves { stroke: #a9d2e4; stroke-width: 2.5; }
-.monde__contour { stroke: #e0b79a; stroke-width: 2.5; }
+.monde .monde__terre { fill: #e0ecc8; }
+.monde__rivage { stroke: #7fbfdb; stroke-width: 1.2; }
+.monde__bords { stroke: #a58d79; stroke-width: 1.2; stroke-dasharray: 5 4; }
+.monde__fleuves { stroke: #77bfe0; stroke-width: 2; }
+.monde__contour { stroke: #d9643f; stroke-width: 2; stroke-opacity: .7; }
+/* maplibre-gl.js, sans sa feuille de style : la carte détaillée n'est qu'une image, les gestes restent à cave-carte.js */
+.monde__detail { pointer-events: none; opacity: 0; transition: opacity .35s; }
+.monde--pres .monde__detail { opacity: 1; }
+.monde__detail canvas { position: absolute; left: 0; top: 0; }
+.maplibregl-canary { background-color: salmon; }
+.monde__credits { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 90px); margin: 0; padding: 4px 12px; border-radius: 14px; background: #fffe; font-size: 14px; line-height: 1.4; color: var(--doux); visibility: hidden; }
+.monde__credits a { color: inherit; }
+.monde--pres .monde__credits { visibility: visible; }
+.monde__vignes { margin-right: 8px; font-weight: 600; color: var(--encre); }
+.monde__vignes::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 5px; background: #c58bc4; vertical-align: -2px; }
 #noms { pointer-events: none; }
-.monde__region { fill: #8d7a6c; font-weight: 500; letter-spacing: .02em; }
+.monde__region { fill: #8a2f4d; font-weight: 600; letter-spacing: .02em; paint-order: stroke; stroke: #fffaf0; stroke-width: .2em; stroke-linejoin: round; }
 .monde__point { fill: #7a675b; }
 .monde__ville { fill: #5a463b; font-weight: 500; paint-order: stroke; stroke: #fffaf0; stroke-linejoin: round; }
 .monde__lieu { cursor: pointer; outline: none; }
@@ -1229,4 +1241,4 @@ button.coord[aria-pressed=true] { background: var(--encre); color: #fff; }
 .monde__propos { display: grid; gap: 8px; }
 .monde__sources { margin: 18px 0 0; }
 @media (max-width: 900px) { .carte-duo { grid-template-columns: minmax(0, 1fr); } .monde { position: relative; top: 0; height: 400px; } }
-@media (max-width: 640px) { .monde { margin: 0 -20px; border-radius: 0; height: 380px; } .onglets a { padding: 4px 9px; } }
+@media (max-width: 640px) { .monde { margin: 0 -20px; border-radius: 0; height: 380px; } .monde__credits { font-size: 13px; padding: 4px 10px; } .monde__credits .cache-tel { display: none; } .onglets a { padding: 4px 9px; } }

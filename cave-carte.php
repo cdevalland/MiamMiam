@@ -51,13 +51,16 @@ debut_page(['titre' => 'Cave', 'onglet' => 'Carte de la cave — MiamMiam', 'ret
 
   <div class="carte-duo">
     <div class="monde" id="monde">
-      <svg id="carte" role="group" aria-label="Carte des vins"><g id="fond" aria-hidden="true"></g><g id="noms" aria-hidden="true"></g><g id="pastilles"></g></svg>
+      <svg id="fond" aria-hidden="true"></svg>
+      <div id="detail" class="monde__detail" aria-hidden="true"></div>
+      <svg id="carte" role="group" aria-label="Carte des vins"><g id="noms" aria-hidden="true"></g><g id="pastilles"></g></svg>
       <div class="onglets monde__vues"><button type="button" data-vue="france">France</button><button type="button" data-vue="europe">Europe</button></div>
       <div class="monde__zoom"><button type="button" class="fermer" id="plus" aria-label="Agrandir">+</button><button type="button" class="fermer" id="moins" aria-label="Réduire">−</button></div>
+      <p class="monde__credits"><span class="monde__vignes">Vignes</span> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a><span class="cache-tel">, <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></span></p>
     </div>
     <div class="monde__cote" id="cote" aria-live="polite"></div>
   </div>
-  <p class="petit monde__sources">Fond de carte : Natural Earth. Noms : Etalab et GeoNames.</p>
+  <p class="petit monde__sources">De loin : Natural Earth, Etalab et GeoNames. De près : OpenStreetMap, par OpenFreeMap. Relief : <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>, avec les données EU-DEM produites grâce à Copernicus et financées par l'Union européenne.</p>
 </main>
 
 <!-- Pop-up D'où vient ce vin ? -->
@@ -75,4 +78,4 @@ debut_page(['titre' => 'Cave', 'onglet' => 'Carte de la cave — MiamMiam', 'ret
 </div>
 
 <script id="donnees-carte" type="application/json"><?= json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
-<?php fin_page(['js' => ['js/cave-commun.js', 'js/cave-carte.js']]); ?>
+<?php fin_page(['js' => ['js/cave-commun.js', 'js/cave-fond.js', 'js/cave-carte.js']]); ?>
