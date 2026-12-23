@@ -25,7 +25,7 @@ const MM_CHAMPS_CONTACT = [
     'tel'      => ['Téléphone', 40, 'tel'],
     'mail'     => ['Mail', 190, 'email'],
     'site'     => ['Site', 250, 'text'],
-    'ville'    => ['Ville', 80, 'text'],
+    'ville'    => ['Code postal et ville', 80, 'text'],
     'adresse'  => ['Adresse', 250, 'text'],
 ];
 const MM_MAX_NOTES_CONTACT = 4000;

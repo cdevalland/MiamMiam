@@ -301,3 +301,4 @@ la partie correspondante existera.
 | 23/12/2026 | Statistiques de la cave : page `cave-stats.php` (onglet « Stats »). Rien à faire sur le serveur. |
 | 23/12/2026 | Fiche d'un vin : bouton « Modifier » sur un achat déjà noté (nombre, prix, vendeur, date). Rien à faire sur le serveur. |
 | 23/12/2026 | Étape 16 de la base : congélateur du foyer (tables `mm_reserves_lieux`, `mm_reserves_produits` et `mm_reserves_habitues`, colonne `congelateur` dans `mm_foyers`), page `congelateur.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
+| 23/12/2026 | Étape 17 de la base : adresse des vignerons sur la carte de la cave (colonnes `situe`, `lon` et `lat` dans `mm_vins_contacts`), trouvée par le service de l'IGN (`data.geopf.fr`). **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |

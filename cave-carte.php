@@ -14,7 +14,7 @@ if (!schema_a_jour()) {
 }
 $monFoyer = foyer_de($moi['id']);
 $vins = cave_vins($monFoyer, $moi['id']);
-$contacts = cave_contacts($monFoyer);
+$contacts = vignerons_situer(cave_contacts($monFoyer));
 $achats = contact_achats($monFoyer);
 $lieux = vins_lieux($vins, $achats, $contacts);
 $chez = [];
@@ -60,7 +60,7 @@ debut_page(['titre' => 'Cave', 'onglet' => 'Carte de la cave — MiamMiam', 'ret
     </div>
     <div class="monde__cote" id="cote" aria-live="polite"></div>
   </div>
-  <p class="petit monde__sources">De loin : Natural Earth, Etalab et GeoNames. De près : OpenStreetMap, par OpenFreeMap. Relief : <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>, avec les données EU-DEM produites grâce à Copernicus et financées par l'Union européenne.</p>
+  <p class="petit monde__sources">De loin : Natural Earth, Etalab et GeoNames. De près : OpenStreetMap, par OpenFreeMap. Adresses des vignerons : IGN, Base Adresse Nationale. Relief : <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>, avec les données EU-DEM produites grâce à Copernicus et financées par l'Union européenne.</p>
 </main>
 
 <!-- Pop-up D'où vient ce vin ? -->

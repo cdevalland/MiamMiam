@@ -48,7 +48,8 @@
 
   /* ---------- Les lieux et leurs vins ---------- */
 
-  const lieuDe = (v) => v.lieu && (v.lieu.lon === null ? 'hors ' + norm(v.lieu.nom) : v.lieu.lon.toFixed(2) + ' ' + v.lieu.lat.toFixed(2));
+  const lieuDe = (v) => v.lieu && (v.lieu.lon === null ? 'hors ' + norm(v.lieu.nom)
+    : v.lieu.par === 'adresse' ? v.lieu.lon + ' ' + v.lieu.lat : v.lieu.lon.toFixed(2) + ' ' + v.lieu.lat.toFixed(2));
   for (const v of D.vins) {
     v.cle = lieuDe(v);
     v.detail = [v.app, v.m || 'sans millésime'].filter(Boolean).join(', ');
@@ -266,7 +267,7 @@
 
   /* ---------- À côté de la carte ---------- */
 
-  const PAR = { main: 'Lieu choisi à la main.', vigneron: 'Placé dans la ville du vigneron.', appellation: 'Placé au milieu de l\'appellation.', region: 'Placé au milieu de la région.', pays: 'Placé au milieu du pays.' };
+  const PAR = { main: 'Lieu choisi à la main.', adresse: 'Placé à l\'adresse du vigneron.', vigneron: 'Placé dans la ville du vigneron.', appellation: 'Placé au milieu de l\'appellation.', region: 'Placé au milieu de la région.', pays: 'Placé au milieu du pays.' };
   const pastille = (c) => el('span', { class: 'pastille-vin', style: 'background:' + D.couleurs[c].p });
   const fleche = () => el('span', { class: 'monde__fleche', 'aria-hidden': 'true' });
 
@@ -300,6 +301,7 @@
     }
     const sousTitre = (k) => {
       const { v } = k.vins[0];
+      if (v.lieu.par === 'adresse') return v.lieu.chez;
       if (k.x === null) return [v.pays, 'hors de la carte'].filter(Boolean).join(', ');
       const r = v.region && norm(v.region) !== norm(k.nom) ? v.region : '';
       return [r, v.pays && norm(v.pays) !== 'france' && norm(v.pays) !== norm(k.nom) ? v.pays : ''].filter(Boolean).join(', ') || pluriel(k.vins.length, 'vin');
