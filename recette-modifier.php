@@ -81,7 +81,7 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
         if ($parFichier) {
             $erreurFichier = $ex->getMessage();
         } else {
-            $erreurImport = $ex->getMessage() . ($siteRefuse ? ' Enregistre la page depuis ton navigateur, puis choisis-la dans « Depuis un fichier », juste en dessous.'
+            $erreurImport = $ex->getMessage() . ($siteRefuse ? ' Il faut passer par un fichier : la marche à suivre est juste en dessous.'
                 : ' Tu peux essayer un autre lien, ou remplir la recette à la main.');
         }
     }
@@ -306,13 +306,31 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
 
   <?php if ($infoImport): ?><?= encadre($infoImport) ?><?php endif; ?>
 
-  <?php if ($montrerImport): ?>
-    <form method="post" class="carte-blanche carte-blanche--gauche form-import" id="form-import">
+  <?php if ($montrerImport): // les cadres ne s'ouvrent qu'à la demande, ou pour montrer une erreur ?>
+    <div class="choix-import" id="choix-import">
+      <span>Importer depuis :</span>
+      <button type="button" class="mini" data-import="form-import" aria-controls="form-import" aria-expanded="<?= $erreurImport ? 'true' : 'false' ?>">
+        <img src="assets/icones/couleur/lien.svg" alt="" width="22" height="22"> Un lien</button>
+      <button type="button" class="mini" data-import="form-fichier" aria-controls="form-fichier" aria-expanded="<?= $erreurFichier ? 'true' : 'false' ?>">
+        <img src="assets/icones/couleur/presse-papiers.svg" alt="" width="22" height="22"> Un fichier</button>
+    </div>
+    <form method="post" class="carte-blanche carte-blanche--gauche form-import" id="form-import"<?= $erreurImport ? '' : ' hidden' ?>>
       <?= champ_csrf() ?>
       <input type="hidden" name="action" value="importer">
       <h2><img src="assets/icones/couleur/lien.svg" alt="" width="26" height="26"> Depuis un lien</h2>
       <p class="petit">Copie l'adresse d'une recette trouvée sur un site, puis reviens ici : MiamMiam remplit le formulaire, tu n'as plus qu'à relire.</p>
       <?php if ($erreurImport): ?><?= encadre($erreurImport, 'erreur') ?><?php endif; ?>
+      <details class="form-import__aide"<?= $siteRefuse ? ' open' : '' ?>>
+        <summary>Un site refuse la lecture par lien ?</summary>
+        <p class="petit">Il faut alors passer par l'import d'un fichier. Ouvre la recette dans ton navigateur et enregistre la page :</p>
+        <ul class="petit">
+          <li><strong>Ordinateur</strong> : Ctrl + S (Cmd + S sur Mac).</li>
+          <li><strong>Android</strong> (Chrome) : menu ⋮, puis la flèche de téléchargement. Ou ⋮ &gt; Partager &gt; Imprimer &gt; Enregistrer au format PDF.</li>
+          <li><strong>iPhone</strong> (Safari) : Partager &gt; Options &gt; PDF, puis Enregistrer dans Fichiers.</li>
+        </ul>
+        <p class="petit">Reviens ensuite ici et choisis le fichier enregistré.</p>
+        <button type="button" class="mini mini--jaune" data-import="form-fichier">Passer à l'import par fichier</button>
+      </details>
       <div class="form-import__ligne">
         <label class="champ"><span class="visuellement-cache">Lien de la recette</span>
           <input type="text" inputmode="url" name="lien" value="<?= e($lien) ?>" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.marmiton.org/…"></label>
@@ -321,7 +339,7 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
       <p class="encadre encadre--erreur form-import__alerte" id="import-alerte" role="alert" hidden></p>
     </form>
 
-    <form method="post" enctype="multipart/form-data" class="carte-blanche carte-blanche--gauche form-import" id="form-fichier">
+    <form method="post" enctype="multipart/form-data" class="carte-blanche carte-blanche--gauche form-import" id="form-fichier"<?= $erreurFichier ? '' : ' hidden' ?>>
       <?= champ_csrf() ?>
       <input type="hidden" name="action" value="importer-fichier">
       <h2><img src="assets/icones/couleur/presse-papiers.svg" alt="" width="26" height="26"> Depuis un fichier</h2>
@@ -332,15 +350,6 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
         <input type="file" name="fichier" id="champ-fichier" required data-max="<?= MM_FICHIER_MAX ?>"></label>
       <noscript><button type="submit" class="gros-bouton">Importer</button></noscript>
       <p class="encadre encadre--erreur form-import__alerte" id="fichier-alerte" role="alert" hidden></p>
-      <details class="form-import__aide"<?= $siteRefuse ? ' open' : '' ?>>
-        <summary>Un site refuse la lecture par lien ?</summary>
-        <p class="petit">Ouvre la recette dans ton navigateur et enregistre la page, puis choisis le fichier ici.</p>
-        <ul class="petit">
-          <li><strong>Ordinateur</strong> : Ctrl + S (Cmd + S sur Mac).</li>
-          <li><strong>Android</strong> (Chrome) : menu ⋮, puis la flèche de téléchargement. Ou ⋮ &gt; Partager &gt; Imprimer &gt; Enregistrer au format PDF.</li>
-          <li><strong>iPhone</strong> (Safari) : Partager &gt; Options &gt; PDF, puis Enregistrer dans Fichiers.</li>
-        </ul>
-      </details>
     </form>
   <?php endif; ?>
 
