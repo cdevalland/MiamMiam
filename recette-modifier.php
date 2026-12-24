@@ -322,14 +322,14 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
       <?php if ($erreurImport): ?><?= encadre($erreurImport, 'erreur') ?><?php endif; ?>
       <details class="form-import__aide"<?= $siteRefuse ? ' open' : '' ?>>
         <summary>Un site refuse la lecture par lien ?</summary>
-        <p class="petit">Il faut alors passer par l'import d'un fichier. Ouvre la recette dans ton navigateur et enregistre la page :</p>
+        <p class="petit">Il faut alors importer la recette depuis un fichier. D'abord, ouvre-la dans ton navigateur et enregistre la page :</p>
         <ul class="petit">
           <li><strong>Ordinateur</strong> : Ctrl + S (Cmd + S sur Mac).</li>
           <li><strong>Android</strong> (Chrome) : menu ⋮, puis la flèche de téléchargement. Ou ⋮ &gt; Partager &gt; Imprimer &gt; Enregistrer au format PDF.</li>
           <li><strong>iPhone</strong> (Safari) : Partager &gt; Options &gt; PDF, puis Enregistrer dans Fichiers.</li>
         </ul>
-        <p class="petit">Reviens ensuite ici et choisis le fichier enregistré.</p>
-        <button type="button" class="mini mini--jaune" data-import="form-fichier">Passer à l'import par fichier</button>
+        <p class="petit">Ensuite, touche ce bouton pour basculer sur l'import depuis un fichier, et choisis la page enregistrée :</p>
+        <button type="button" class="mini mini--jaune" data-import="form-fichier">Importer depuis un fichier</button>
       </details>
       <div class="form-import__ligne">
         <label class="champ"><span class="visuellement-cache">Lien de la recette</span>
