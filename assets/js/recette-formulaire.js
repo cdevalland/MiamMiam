@@ -136,6 +136,14 @@
       return true;
     };
 
+    // Photo trouvée dans un fichier importé (page web enregistrée, document) : ajoutée comme les autres
+    const duFichier = document.getElementById('photo-du-fichier');
+    if (duFichier) {
+      fetch(duFichier.value).then((r) => r.blob())
+        .then((b) => ajouter([new File([b], 'photo.' + b.type.split('/')[1], { type: b.type })], 'fichier'))
+        .catch(() => { /* tant pis pour la photo */ });
+    }
+
     const retirer = (n) => {
       const i = nouvelles.indexOf(n);
       if (i < 0) return;
@@ -491,6 +499,99 @@
     });
     window.addEventListener('pageshow', afficher);
     afficher();
+  }
+
+  // Import depuis un fichier : il part dès qu'il est choisi. Le serveur ne sait pas lire les
+  // PDF : c'est le navigateur qui en sort le texte, avec PDF.js (chargé seulement dans ce cas).
+  const formFichier = document.getElementById('form-fichier');
+  if (formFichier) {
+    const champFichier = document.getElementById('champ-fichier');
+    const texteBouton = document.getElementById('fichier-texte');
+    const alerteFichier = document.getElementById('fichier-alerte');
+    const scripts = new URL('.', document.currentScript.src);
+    const dire = (texte) => { alerteFichier.textContent = texte; alerteFichier.hidden = !texte; };
+    const pret = () => {
+      texteBouton.textContent = 'Choisir un fichier';
+      champFichier.disabled = false;
+      champFichier.value = '';
+      formFichier.querySelectorAll('[data-pdf]').forEach((n) => n.remove());
+    };
+
+    // Les morceaux de texte d'une page, remis en lignes d'après leur position
+    const lignesPdf = (morceaux) => {
+      let t = '';
+      let y = null;
+      let haut = 0;
+      let fin = 0;
+      for (const m of morceaux) {
+        if (!m.str.trim()) {
+          if (m.str && !/\s$/.test(t)) t += ' ';
+          continue;
+        }
+        const h = m.height || haut || 10;
+        const ecart = y === null ? 0 : Math.abs(m.transform[5] - y);
+        if (ecart > h * 0.6) t = t.replace(/[ \n]+$/, '') + (ecart > Math.max(h, haut) * 1.9 ? '\n\n' : '\n');
+        else if (y !== null && m.transform[4] - fin > h * 0.2 && !/\s$/.test(t)) t += ' ';
+        t += m.str;
+        y = m.transform[5];
+        haut = h;
+        fin = m.transform[4] + m.width;
+      }
+      return t;
+    };
+    const lirePdf = async (fichier) => {
+      const pdfjs = await import(new URL('../pdfjs/pdf.min.js', scripts).href);
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL('../pdfjs/pdf.worker.min.js', scripts).href;
+      const tache = pdfjs.getDocument({ data: await fichier.arrayBuffer(), isEvalSupported: false });
+      try {
+        const doc = await tache.promise;
+        const infos = await doc.getMetadata().catch(() => null);
+        let texte = '';
+        for (let n = 1; n <= Math.min(doc.numPages, 30); n++) {
+          const page = await doc.getPage(n);
+          texte += lignesPdf((await page.getTextContent()).items) + '\n';
+        }
+        return { texte: texte.normalize('NFC'), titre: (infos && infos.info && infos.info.Title) || '' };
+      } finally {
+        tache.destroy();
+      }
+    };
+
+    champFichier.addEventListener('change', async () => {
+      const f = champFichier.files[0];
+      if (!f) return;
+      dire('');
+      texteBouton.textContent = 'Lecture…';
+      try {
+        if ((await f.slice(0, 1024).text()).includes('%PDF-')) {
+          const { texte, titre } = await lirePdf(f);
+          if (texte.replace(/\s/g, '').length < 40) {
+            pret();
+            dire('Ce PDF ne contient que des images. Pour le faire lire, passe par Claude ou Mistral (Réglages > Connecteur IA).');
+            return;
+          }
+          Object.entries({ texte, nom: f.name, titre_document: titre }).forEach(([nom, valeur]) => {
+            const n = document.createElement('textarea'); // garde les retours à la ligne
+            n.hidden = true;
+            n.name = nom;
+            n.value = valeur;
+            n.dataset.pdf = '1';
+            formFichier.append(n);
+          });
+          champFichier.disabled = true; // le PDF lui-même n'est pas envoyé
+        } else if (f.size > Number(champFichier.dataset.max)) {
+          pret();
+          dire('Ce fichier est trop lourd (25 Mo au plus).');
+          return;
+        }
+      } catch (e) {
+        pret();
+        dire(e && e.name === 'PasswordException' ? 'Ce PDF est protégé par un mot de passe.' : 'Ce fichier n\'a pas pu être lu.');
+        return;
+      }
+      formFichier.requestSubmit();
+    });
+    window.addEventListener('pageshow', pret);
   }
 
   // Éviter de perdre un formulaire rempli en quittant la page par erreur

@@ -3,11 +3,12 @@
  * Créer ou modifier une recette (recette-modifier.php?id=12 pour modifier).
  * Seul le titre est obligatoire.
  * Pour une nouvelle recette, on peut partir d'un lien : le formulaire arrive pré-rempli
- * (voir inc/import.php) et rien n'est enregistré avant d'avoir touché « Enregistrer ».
+ * (voir inc/import.php), ou d'un fichier (inc/import-fichier.php), et rien n'est enregistré avant d'avoir touché « Enregistrer ».
  */
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/recettes.php';
 require __DIR__ . '/inc/import.php';
+require __DIR__ . '/inc/import-fichier.php';
 require __DIR__ . '/inc/formulaire-photos.php';
 
 $moi = exiger_connexion();
@@ -39,12 +40,16 @@ $photoSite = '';          // photo trouvée par l'import, téléchargée à l'en
 $photoSiteGardee = true;
 $lien = '';
 $erreurImport = '';
+$erreurFichier = '';
+$siteRefuse = false;
+$photoFichier = '';       // photo trouvée dans un fichier : le navigateur l'ajoute aux nouvelles photos
 $infoImport = '';
 $montrerImport = !$id && !est_post();
 
 if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
     $erreurs[] = 'L\'envoi est trop lourd pour le serveur : envoie moins de photos à la fois.';
-} elseif (est_post() && !$id && ($_POST['action'] ?? '') === 'importer') {
+} elseif (est_post() && !$id && in_array($_POST['action'] ?? '', ['importer', 'importer-fichier'], true)) {
+    $parFichier = $_POST['action'] === 'importer-fichier';
     $montrerImport = true;
     $lien = trim((string) ($_POST['lien'] ?? ''));
     if ($lien !== '' && !preg_match('#^[a-z][a-z0-9+.-]*://#i', $lien)) {
@@ -54,19 +59,31 @@ if (est_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) 
         if (!csrf_ok()) {
             throw new RuntimeException('La page a expiré : merci de recommencer.');
         }
-        $r = recette_importer($lien);
+        $r = $parFichier ? recette_depuis_envoi() : recette_importer($lien);
         foreach (['titre', 'description', 'source_url', 'portions', 'portions_unite', 'prep_min', 'cuisson_min', 'ingredients', 'etapes', 'notes'] as $k) {
             $v[$k] = $r[$k];
         }
         $textes = ['prep' => duree_txt($v['prep_min']), 'cuisson' => duree_txt($v['cuisson_min']), 'repos' => ''];
         [$choisis, $nouveaux] = import_libelles($r, $groupes);
-        $photoSite = $r['photo'];
+        $image = $r['image'] ?? '';
+        $photoSite = $image === '' ? $r['photo'] : '';
+        if ($image !== '') {
+            $photoFichier = 'data:' . getimagesizefromstring($image)['mime'] . ';base64,' . base64_encode($image);
+        }
         $montrerImport = false;
         $manque = array_keys(array_filter(['les ingrédients' => $v['ingredients'] === '', 'les étapes' => $v['etapes'] === '']));
-        $infoImport = 'Recette lue sur ' . $r['site'] . '. Relis-la, corrige si besoin, puis touche « Enregistrer ».'
-            . ($manque ? ' Attention, le site ne donne pas ' . implode(' ni ', $manque) . ' : à compléter à la main.' : '');
+        $infoImport = ($parFichier ? 'Recette lue dans ton fichier. ' : 'Recette lue sur ' . $r['site'] . '. ')
+            . ($parFichier && !$r['fiche'] ? 'MiamMiam a rangé le texte tout seul et a pu se tromper : relis bien chaque partie, puis touche « Enregistrer ».'
+                : 'Relis-la, corrige si besoin, puis touche « Enregistrer ».')
+            . ($manque ? ' Attention, ' . ($parFichier ? 'MiamMiam n\'a pas trouvé ' : 'le site ne donne pas ') . implode(' ni ', $manque) . ' : à compléter à la main.' : '');
     } catch (RuntimeException $ex) {
-        $erreurImport = $ex->getMessage() . ' Tu peux essayer un autre lien, ou remplir la recette à la main.';
+        $siteRefuse = !$parFichier && $ex->getCode() === MM_IMPORT_REFUS;
+        if ($parFichier) {
+            $erreurFichier = $ex->getMessage();
+        } else {
+            $erreurImport = $ex->getMessage() . ($siteRefuse ? ' Enregistre la page depuis ton navigateur, puis choisis-la dans « Depuis un fichier », juste en dessous.'
+                : ' Tu peux essayer un autre lien, ou remplir la recette à la main.');
+        }
     }
 } elseif (est_post()) {
     if (!csrf_ok()) {
@@ -303,6 +320,28 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
       </div>
       <p class="encadre encadre--erreur form-import__alerte" id="import-alerte" role="alert" hidden></p>
     </form>
+
+    <form method="post" enctype="multipart/form-data" class="carte-blanche carte-blanche--gauche form-import" id="form-fichier">
+      <?= champ_csrf() ?>
+      <input type="hidden" name="action" value="importer-fichier">
+      <h2><img src="assets/icones/couleur/presse-papiers.svg" alt="" width="26" height="26"> Depuis un fichier</h2>
+      <p class="petit">Page web enregistrée, PDF, Word (.docx), LibreOffice, RTF ou texte : MiamMiam remplit le formulaire, tu n'as plus qu'à relire.</p>
+      <?php if ($erreurFichier): ?><?= encadre($erreurFichier, 'erreur') ?><?php endif; ?>
+      <?php /* Pas d'attribut « accept » : des téléphones grisent alors les pages enregistrées (.mhtml) */ ?>
+      <label class="gros-bouton form-import__fichier"><span id="fichier-texte">Choisir un fichier</span>
+        <input type="file" name="fichier" id="champ-fichier" required data-max="<?= MM_FICHIER_MAX ?>"></label>
+      <noscript><button type="submit" class="gros-bouton">Importer</button></noscript>
+      <p class="encadre encadre--erreur form-import__alerte" id="fichier-alerte" role="alert" hidden></p>
+      <details class="form-import__aide"<?= $siteRefuse ? ' open' : '' ?>>
+        <summary>Un site refuse la lecture par lien ?</summary>
+        <p class="petit">Ouvre la recette dans ton navigateur et enregistre la page, puis choisis le fichier ici.</p>
+        <ul class="petit">
+          <li><strong>Ordinateur</strong> : Ctrl + S (Cmd + S sur Mac).</li>
+          <li><strong>Android</strong> (Chrome) : menu ⋮, puis la flèche de téléchargement. Ou ⋮ &gt; Partager &gt; Imprimer &gt; Enregistrer au format PDF.</li>
+          <li><strong>iPhone</strong> (Safari) : Partager &gt; Options &gt; PDF, puis Enregistrer dans Fichiers.</li>
+        </ul>
+      </details>
+    </form>
   <?php endif; ?>
 
   <form method="post" enctype="multipart/form-data" class="form-recette" id="form-recette" novalidate>
@@ -335,6 +374,7 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
               <label class="photo__choix"><input type="checkbox" name="photo_site_garder" value="1"<?= $photoSiteGardee ? ' checked' : '' ?>> Reprendre</label>
             </div>
           <?php endif; ?>
+          <?php if ($photoFichier !== ''): ?><input type="hidden" id="photo-du-fichier" value="<?= e($photoFichier) ?>"><?php endif; ?>
           <?php tuiles_ajout_photos(MM_MAX_PHOTOS); ?>
       </div>
     </section>

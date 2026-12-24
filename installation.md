@@ -344,3 +344,4 @@ l'importer à l'étape 3 à la place de `miammiam.sql`.
 | 23/12/2026 | Étape 18 de la base : garde-manger du foyer (table `mm_garde_manger`), page `garde-manger.php`, liens avec les courses, les recettes et le planning. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 24/12/2026 | Page `sauvegarde.php` (Réglages > Administration > Sauvegarde) : télécharger la base et les photos, rappel sur l'accueil des administrateurs après 3 mois. Rien à faire sur le serveur. |
 | 24/12/2026 | Bouton « Restaurer » dans la page Sauvegarde (`inc/restauration.php`), avec retour possible à la base d'avant. Rien à faire sur le serveur. |
+| 24/12/2026 | Créer une recette depuis un fichier (page web enregistrée, PDF, Word, LibreOffice, RTF, texte) : `inc/import-fichier.php`, et PDF.js dans `assets/pdfjs/`. Rien à faire sur le serveur. |

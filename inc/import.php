@@ -15,6 +15,7 @@ declare(strict_types=1);
 const MM_IMPORT_MAX_PAGE  = 5 * 1024 * 1024;
 const MM_IMPORT_MAX_PHOTO = 12 * 1024 * 1024;
 const MM_IMPORT_DELAI     = 20; // secondes, redirections comprises
+const MM_IMPORT_REFUS     = 403; // code de l'erreur quand le site ne veut pas être lu
 
 /* ------------------------------------------------------------------ */
 /* Téléchargement                                                      */
@@ -80,7 +81,7 @@ function telecharger(string $url, int $max, string $accepte = 'text/html,applica
             continue;
         }
         if (in_array($code, [401, 403, 429, 503], true)) {
-            throw new RuntimeException("Ce site refuse la lecture automatique (réponse $code).");
+            throw new RuntimeException("Ce site refuse la lecture automatique (réponse $code).", MM_IMPORT_REFUS);
         }
         if ($code === 404 || $code === 410) {
             throw new RuntimeException('Cette page n\'existe pas (ou plus).');
