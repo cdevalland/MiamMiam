@@ -182,8 +182,8 @@ La connexion au site se fera par un lien (et un code à 6 chiffres) reçu par ma
 - [x] Photos : envoyées dans le dossier `photos/` du site (créé automatiquement, avec un
   `.htaccess` qui y interdit tout script). Chaque photo est réduite dans le navigateur, puis
   convertie par le serveur en WebP : une grande image (1600 px) et une vignette (480 px).
-  Ce dossier n'est pas dans Git et le déploiement n'y touche jamais : **il faut le sauvegarder
-  à part** (FileZilla) avec la base.
+  Ce dossier n'est pas dans Git et le déploiement n'y touche jamais : il fait partie de la
+  sauvegarde (voir « Sauvegarde et restauration »).
 
 - [x] Page **Recettes** complète (`recettes.php`, `assets/js/recettes.js`, `api.php`) :
   recherche, pop-up Filtrer (bulles par groupe, ingrédients avec/sans, compteurs, filtre par
@@ -252,12 +252,41 @@ la partie correspondante existera.
    « Créer / mettre à jour les tables ».
 8. **Administrateur** : sur la même page, créer le premier administrateur (prénom, mail,
    mot de passe de la base MySQL). Ajouter ensuite les membres depuis la page Membres.
-   Si on restaure une sauvegarde de la base, les membres y sont déjà.
-9. **Photos** : si on restaure une sauvegarde, renvoyer le dossier des photos avec
-   FileZilla (il n'est pas dans Git). *(à venir)*
+   Si on a une sauvegarde, la restaurer à la place des étapes 7 et 8 : les membres y sont déjà.
+9. **Photos** : si on a une sauvegarde, renvoyer aussi le dossier des photos
+   (voir « Sauvegarde et restauration »).
 10. **Mails** : vérifier le réglage SPF du domaine `cmath.xyz` et tester la réception
     d'un mail de connexion (bouton Connexion, puis son adresse).
 11. **Vérification** : ouvrir https://cmath.xyz/MiamMiam/ et se connecter.
+
+---
+
+## Sauvegarde et restauration
+
+La base et le dossier `photos/` n'existent **que sur le serveur OVH**. Le code, lui, est sur
+GitHub et dans la copie locale : pas besoin de le sauvegarder.
+
+**Sauvegarder** : *Réglages > Administration > Sauvegarde* (`sauvegarde.php`, administrateurs).
+Le fichier `miammiam-….zip` contient `miammiam.sql` (toute la base) et `photos/`. Il est envoyé
+directement au navigateur : aucune copie ne reste sur le serveur. Un bandeau le rappelle sur
+l'accueil des administrateurs quand la dernière sauvegarde a plus de 3 mois.
+Le fichier contient les adresses mail des membres : ne pas le partager ni le mettre dans Git.
+
+Pas dans la sauvegarde : `config.php` (mot de passe de la base, à refaire avec
+`config.sample.php`), ni les connexions en cours et les accès des IA (chacun se reconnecte par
+mail et relie de nouveau Claude ou Mistral).
+
+**Restaurer** (remplace **tout** ce que contient la base) :
+
+1. Si le site marche encore, télécharger d'abord une sauvegarde de l'état actuel.
+2. Décompresser le fichier `miammiam-….zip` sur l'ordinateur.
+3. Espace client OVH, *Hébergements web > (votre hébergement) > Bases de données* : bouton
+   « ⁝ » de la base **`devalltmiammiam`** (vérifier le nom), puis *Importer un fichier*. Choisir
+   `miammiam.sql`, cocher *Vider la base de données avant l'import*, puis *Confirmer*.
+4. Avec FileZilla, envoyer le contenu du dossier `photos/` dans
+   `/home/devallt/cmath/MiamMiam/photos/`, et nulle part ailleurs.
+5. Ouvrir le site et se reconnecter par mail. Si un bandeau jaune annonce une mise à jour de la
+   base (sauvegarde plus ancienne que le site), ouvrir `installation.php` et la lancer.
 
 ---
 
@@ -305,3 +334,4 @@ la partie correspondante existera.
 | 23/12/2026 | Étape 16 de la base : congélateur du foyer (tables `mm_reserves_lieux`, `mm_reserves_produits` et `mm_reserves_habitues`, colonne `congelateur` dans `mm_foyers`), page `congelateur.php`. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 23/12/2026 | Étape 17 de la base : adresse des vignerons sur la carte de la cave (colonnes `situe`, `lon` et `lat` dans `mm_vins_contacts`), trouvée par le service de l'IGN (`data.geopf.fr`). **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 23/12/2026 | Étape 18 de la base : garde-manger du foyer (table `mm_garde_manger`), page `garde-manger.php`, liens avec les courses, les recettes et le planning. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
+| 24/12/2026 | Page `sauvegarde.php` (Réglages > Administration > Sauvegarde) : télécharger la base et les photos, rappel sur l'accueil des administrateurs après 3 mois. Rien à faire sur le serveur. |
