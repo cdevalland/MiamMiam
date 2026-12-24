@@ -436,7 +436,7 @@
     cherche.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.preventDefault(); });
   }
 
-  // « Importer : un lien, un fichier » : chaque bouton ouvre ou referme son cadre, un seul à la fois
+  // « Importer depuis : un lien, un fichier » : chaque bouton ouvre ou referme son cadre, un seul à la fois
   const choixImport = document.getElementById('choix-import');
   if (choixImport) {
     const boutons = Array.from(choixImport.querySelectorAll('[data-import]'));

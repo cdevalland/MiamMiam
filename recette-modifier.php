@@ -308,7 +308,7 @@ debut_page(['titre' => $titrePage, 'onglet' => $id ? 'Modifier « ' . $v['titre'
 
   <?php if ($montrerImport): // les cadres ne s'ouvrent qu'à la demande, ou pour montrer une erreur ?>
     <div class="choix-import" id="choix-import">
-      <span>Importer :</span>
+      <span>Importer depuis :</span>
       <button type="button" class="mini" data-import="form-import" aria-controls="form-import" aria-expanded="<?= $erreurImport ? 'true' : 'false' ?>">
         <img src="assets/icones/couleur/lien.svg" alt="" width="22" height="22"> Un lien</button>
       <button type="button" class="mini" data-import="form-fichier" aria-controls="form-fichier" aria-expanded="<?= $erreurFichier ? 'true' : 'false' ?>">
