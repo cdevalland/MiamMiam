@@ -1,7 +1,7 @@
 <?php
 /*
  * Réglages personnels : prénom, partage de ses recettes, foyer, appareils connectés, connecteur IA.
- * Les administrateurs y trouvent aussi les liens vers Membres et Installation.
+ * Les administrateurs y trouvent aussi les liens vers Membres, Installation et Sauvegarde.
  */
 require __DIR__ . '/inc/init.php';
 require __DIR__ . '/inc/oauth.php';
@@ -219,6 +219,7 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
       <p class="liens-admin">
         <a class="bouton bouton--carte" href="membres.php"><img src="assets/icones/couleur/membres.svg" alt="" width="24" height="24"> Membres</a>
         <a class="bouton bouton--carte" href="installation.php"><img src="assets/icones/couleur/cle-molette.svg" alt="" width="24" height="24"> Installation</a>
+        <a class="bouton bouton--carte" href="sauvegarde.php"><img src="assets/icones/couleur/cadenas.svg" alt="" width="24" height="24"> Sauvegarde</a>
       </p>
     </section>
   <?php endif; ?>

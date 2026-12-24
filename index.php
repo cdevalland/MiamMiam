@@ -1,7 +1,9 @@
 <?php
 require __DIR__ . '/inc/init.php';
+require __DIR__ . '/inc/sauvegarde.php';
 
 $utilisateur = utilisateur_connecte();
+$rappel = $utilisateur && $utilisateur['role'] === 'admin' && sauvegarde_a_faire($derniere = derniere_sauvegarde());
 
 // Les gros boutons de l'accueil. « bientôt » : la page n'existe pas encore.
 $tuiles = [
@@ -14,6 +16,10 @@ $tuiles = [
 ];
 ?>
 <?php debut_page(); ?>
+<?php if ($rappel): ?>
+<p class="bandeau">Attention, pense à faire une sauvegarde de MiamMiam : <?= $derniere ? 'la dernière date du ' . e(date('d/m/Y', strtotime($derniere['le']))) : 'il n\'y en a encore aucune' ?>.
+  <a href="sauvegarde.php">Faire une sauvegarde</a></p>
+<?php endif; ?>
 
 <main class="accueil">
   <h1 class="visuellement-cache">Accueil</h1>
