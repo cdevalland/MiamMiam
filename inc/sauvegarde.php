@@ -6,7 +6,7 @@
  * copie de la base ne traîne sur l'hébergement. Son poids est annoncé d'avance :
  * si l'envoi est coupé, le navigateur signale un téléchargement incomplet.
  *
- * Restauration : voir la partie « Sauvegarde et restauration » de installation.md.
+ * Restauration : inc/restauration.php, qui n'accepte que ce format (à changer ensemble).
  */
 
 declare(strict_types=1);
@@ -26,10 +26,10 @@ function derniere_sauvegarde(): ?array
     return $v === false ? null : json_decode((string) $v, true);
 }
 
-function noter_sauvegarde(bool $photos): void
+function noter_sauvegarde(bool $photos, ?string $le = null): void
 {
     bdd()->prepare('REPLACE INTO ' . table('parametres') . " (cle, valeur) VALUES ('derniere_sauvegarde', ?)")
-        ->execute([json_encode(['le' => maintenant(), 'photos' => $photos])]);
+        ->execute([json_encode(['le' => $le ?? maintenant(), 'photos' => $photos])]);
 }
 
 /** Vrai s'il n'y a jamais eu de sauvegarde, ou si la dernière date de plus de 3 mois. */
@@ -38,13 +38,16 @@ function sauvegarde_a_faire(?array $derniere): bool
     return $derniere === null || strtotime($derniere['le']) < strtotime('-' . MM_RAPPEL_SAUVEGARDE);
 }
 
+/** Nom de toutes les tables de MiamMiam présentes dans la base. */
+function tables_miammiam(): array
+{
+    return array_values(array_filter(bdd()->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN), fn($t) => str_starts_with($t, table(''))));
+}
+
 /** Toute la base en SQL, à importer telle quelle dans phpMyAdmin. */
 function sauvegarde_sql(): string
 {
-    global $mm_config;
     $db = bdd();
-    $prefixe = $mm_config['db']['prefixe'] ?? 'mm_';
-    $tables = array_values(array_filter($db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN), fn($t) => str_starts_with($t, $prefixe)));
     $sansContenu = array_map('table', MM_TABLES_SANS_CONTENU);
 
     $sql = '-- MiamMiam ' . MM_VERSION . ', sauvegarde du ' . date('d/m/Y à H:i') . "\n"
@@ -53,7 +56,7 @@ function sauvegarde_sql(): string
     // Une seule « photo » de la base, même si quelqu'un enregistre pendant ce temps
     $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     $db->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT');
-    foreach ($tables as $t) {
+    foreach (tables_miammiam() as $t) {
         $sql .= "\nDROP TABLE IF EXISTS `$t`;\n" . $db->query("SHOW CREATE TABLE `$t`")->fetch(PDO::FETCH_NUM)[1] . ";\n";
         if (in_array($t, $sansContenu, true)) {
             continue;
@@ -86,7 +89,8 @@ function sauvegarde_lisez_moi(): string
         . "- photos/ : les photos des recettes et des vins, si la sauvegarde a été faite avec les photos.\r\n\r\n"
         . "Ce fichier contient les adresses mail des membres : ne le partage pas.\r\n"
         . "Il ne contient pas config.php (mot de passe de la base).\r\n\r\n"
-        . "Pour tout remettre en place : partie « Sauvegarde et restauration » du fichier installation.md,\r\n"
+        . "Pour tout remettre en place : dans MiamMiam, Réglages > Sauvegarde > Restaurer.\r\n"
+        . "Si le site ne marche plus : partie « Sauvegarde et restauration » du fichier installation.md,\r\n"
         . "https://github.com/cdevalland/MiamMiam/blob/main/installation.md\r\n";
 }
 

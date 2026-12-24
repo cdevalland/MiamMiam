@@ -1422,3 +1422,14 @@ button.coord[aria-pressed=true] { background: var(--encre); color: #fff; }
   .page-garde-manger .marque > img { width: 42px; height: 42px; }
   .page-garde-manger .marque__nom { font-size: 19px; }
 }
+
+/* Sauvegarde : restaurer un fichier */
+#restaurer [hidden] { display: none; }
+.restaurer__choix { display: inline-flex; cursor: pointer; min-height: 48px; }
+.restaurer__choix:focus-within { outline: 3px solid var(--tomate); outline-offset: 2px; }
+.restaurer__choix:has(:disabled) { opacity: .5; cursor: default; }
+.restaurer__table { width: 100%; border-collapse: collapse; margin: 0 0 14px; }
+.restaurer__table th, .restaurer__table td { padding: 8px 6px; border-bottom: 2px solid var(--trait); text-align: right; font-weight: 500; }
+.restaurer__table th[scope=row] { text-align: left; }
+.restaurer__table thead th { font-size: 15px; color: var(--doux); }
+.restaurer__retour { margin-top: 10px; }
