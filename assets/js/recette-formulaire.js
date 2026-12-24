@@ -436,6 +436,24 @@
     cherche.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.preventDefault(); });
   }
 
+  // « Importer : un lien, un fichier » : chaque bouton ouvre ou referme son cadre, un seul à la fois
+  const choixImport = document.getElementById('choix-import');
+  if (choixImport) {
+    const boutons = Array.from(choixImport.querySelectorAll('[data-import]'));
+    const ouvrir = (id) => boutons.forEach((b) => {
+      const ouvert = b.dataset.import === id;
+      b.setAttribute('aria-expanded', String(ouvert));
+      document.getElementById(b.dataset.import).hidden = !ouvert;
+    });
+    boutons.forEach((b) => b.addEventListener('click', () => ouvrir(b.getAttribute('aria-expanded') === 'true' ? '' : b.dataset.import)));
+    // Dans l'aide du cadre « Un lien » : passer à l'autre cadre
+    document.querySelectorAll('.form-import__aide [data-import]').forEach((b) => b.addEventListener('click', () => {
+      ouvrir(b.dataset.import);
+      choixImport.scrollIntoView({ block: 'center' });
+      document.getElementById('champ-fichier').focus({ preventScroll: true });
+    }));
+  }
+
   // Import depuis un lien. Un seul bouton : « Coller et importer » lit le presse-papier ;
   // il devient « Importer » dès qu'on tape une adresse à la main. Coller soi-même une
   // adresse dans le champ lance aussi l'import.
