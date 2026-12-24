@@ -95,7 +95,7 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
   <section class="carte-blanche carte-blanche--gauche foyer" id="foyer">
     <h2><img src="assets/icones/couleur/foyer.svg" alt="" width="44" height="44"> Mon foyer</h2>
     <?php if ($okFoyer): ?><?= encadre($okFoyer) ?><?php endif; ?>
-    <p>Les membres du foyer lisent et modifient les mêmes <a class="lien" href="courses.php">listes de courses</a>, le même <a class="lien" href="planification.php">planning des repas</a>, la même <a class="lien" href="cave.php">cave</a>, avec son plan et ses contacts, et le même <a class="lien" href="congelateur.php">congélateur</a>.</p>
+    <p>Les membres du foyer lisent et modifient les mêmes <a class="lien" href="courses.php">listes de courses</a>, le même <a class="lien" href="planification.php">planning des repas</a>, la même <a class="lien" href="cave.php">cave</a>, avec son plan et ses contacts, le même <a class="lien" href="congelateur.php">congélateur</a> et le même <a class="lien" href="garde-manger.php">garde-manger</a>.</p>
     <?php if (!$seul): ?>
       <h3>Dans mon foyer</h3>
       <div class="bulles">
@@ -117,7 +117,7 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
                 <?= champ_csrf() ?>
                 <input type="hidden" name="action" value="foyer-ajouter">
                 <input type="hidden" name="id" value="<?= $m['id'] ?>">
-                <p><?= e($m['prenom']) ?> pourra lire et modifier les listes, le planning, la cave et le congélateur du foyer. Les articles de ses propres listes, ses repas prévus, ses vins, ses contacts et ses congélateurs les rejoindront.</p>
+                <p><?= e($m['prenom']) ?> pourra lire et modifier les listes, le planning, la cave, le congélateur et le garde-manger du foyer. Les articles de ses propres listes, ses repas prévus, ses vins, ses contacts, ses congélateurs et son garde-manger les rejoindront.</p>
                 <button type="submit" class="pilule pilule--rouge">Ajouter <?= e($m['prenom']) ?></button>
               </form>
             </details>
@@ -133,7 +133,7 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
         <form method="post" action="reglages.php#foyer" class="encadre encadre--test">
           <?= champ_csrf() ?>
           <input type="hidden" name="action" value="foyer-quitter">
-          <p>Les listes, le planning, la cave et le congélateur restent au foyer. Tu repartiras avec une liste, un planning, une cave et un congélateur vides.</p>
+          <p>Les listes, le planning, la cave, le congélateur et le garde-manger restent au foyer. Tu repartiras avec une liste, un planning, une cave, un congélateur et un garde-manger vides.</p>
           <button type="submit" class="pilule pilule--rouge">Quitter le foyer</button>
         </form>
       </details>

@@ -572,7 +572,7 @@ function etapes_schema(): array
         16 => [
             'titre' => 'Congélateur',
             'sql'   => [
-                // Appareils du foyer. genre : « congelateur » (le garde-manger pourra avoir le sien).
+                // Appareils du foyer. genre : toujours « congelateur ».
                 // tiroirs : leurs noms, en JSON, du premier au dernier ; '' pour un tiroir sans nom (voir inc/reserves.php)
                 "CREATE TABLE IF NOT EXISTS {p}reserves_lieux (
                     id       INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -630,6 +630,29 @@ function etapes_schema(): array
             'sql'   => [
                 // situe : l'adresse déjà cherchée (« '' » : aucune) ; lon et lat : ce que l'IGN a trouvé, ou NULL (voir vignerons_situer())
                 "ALTER TABLE {p}vins_contacts ADD situe VARCHAR(340) NOT NULL DEFAULT '', ADD lon DECIMAL(8,5) NULL, ADD lat DECIMAL(8,5) NULL",
+            ],
+        ],
+
+        18 => [
+            'titre' => 'Garde-manger',
+            'sql'   => [
+                // article : nom simplifié (article_cle, inc/garde-manger.php) ; etat : plein, bas ou vide.
+                // achat_* : ce qu'il y avait avant le dernier achat, pour l'article remis dans la liste de courses
+                "CREATE TABLE IF NOT EXISTS {p}garde_manger (
+                    id             INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    foyer_id       INT UNSIGNED NOT NULL,
+                    article        VARCHAR(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+                    nom            VARCHAR(120) NOT NULL,
+                    etat           VARCHAR(8) NOT NULL,
+                    avant_le       DATE NULL,
+                    achat_etat     VARCHAR(8) NULL,
+                    achat_avant_le DATE NULL,
+                    auteur_id      INT UNSIGNED NULL,
+                    cree_le        DATETIME NOT NULL,
+                    UNIQUE KEY article (foyer_id, article),
+                    CONSTRAINT {p}gm_foyer FOREIGN KEY (foyer_id) REFERENCES {p}foyers (id) ON DELETE CASCADE,
+                    CONSTRAINT {p}gm_auteur FOREIGN KEY (auteur_id) REFERENCES {p}utilisateurs (id) ON DELETE SET NULL
+                ) $moteur",
             ],
         ],
     ];

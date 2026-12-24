@@ -59,7 +59,7 @@
   if (versCourses) {
     versCourses.addEventListener('click', () => {
       window.mmApi('courses-recette', { id: D.id }).then((x) => window.mmCourses.fenetreRecette({
-        recette: x.recette, listes: x.listes, liste: x.listes[0].id, maison: x.maison, portions: n,
+        recette: x.recette, listes: x.listes, liste: x.listes[0].id, maison: x.maison, garde: x.garde, portions: n,
         ajouter: (l, lignes) => window.mmApi('courses', { changements: lignes }).then(
           () => dire(lignes.length + (lignes.length > 1 ? ' articles ajoutés.' : ' article ajouté.'), { nom: 'Voir les courses', lien: 'courses.php' }),
           (e) => { dire('Ajout impossible. Vérifie le réseau et recommence.'); throw e; }),

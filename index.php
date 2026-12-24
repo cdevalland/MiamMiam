@@ -9,7 +9,7 @@ $tuiles = [
     ['id' => 'courses',       'titre' => 'Courses',                  'icone' => 'courses',       'detail' => 'Les listes de la maison',           'bientot' => false],
     ['id' => 'cave',          'titre' => 'Cave',                     'icone' => 'cave',          'detail' => 'Les bouteilles de vin',             'bientot' => false],
     ['id' => 'congelateur',   'titre' => 'Congélateur',              'icone' => 'congelateur',   'detail' => 'Ce qu\'il y a au frais',            'bientot' => false],
-    ['id' => 'garde-manger',  'titre' => 'Garde-manger',             'icone' => 'garde-manger',  'detail' => 'Les réserves du placard',           'bientot' => true],
+    ['id' => 'garde-manger',  'titre' => 'Garde-manger',             'icone' => 'garde-manger',  'detail' => 'Les réserves du placard',           'bientot' => false],
     ['id' => 'planification', 'titre' => 'Planification des repas', 'icone' => 'planification', 'detail' => 'Les menus de la semaine',           'bientot' => false],
 ];
 ?>

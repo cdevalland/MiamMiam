@@ -21,6 +21,7 @@
  *   action=cave-gout        : corrige les curseurs de goût d'un vin
  *   action=cave-texte       : corrige le descriptif d'une région ou d'une appellation
  *   action=congelateur     : range, sort, modifie des produits, règle les congélateurs et les durées, et renvoie l'état
+ *   action=garde-manger   : change le garde-manger du foyer (voir garde_changement) et renvoie son état
  *   action=planning-courses : les ingrédients de plusieurs recettes du planning, et les listes de courses
  */
 require __DIR__ . '/inc/init.php';
@@ -308,6 +309,20 @@ switch ($action) {
         array_map('photo_supprimer_fichiers', array_filter($aEffacer));
         repondre($plus + ['etat' => congelateur_etat($moi)]);
 
+    case 'garde-manger':
+        if (!schema_a_jour()) {
+            repondre(['erreur' => 'La base de MiamMiam attend une mise à jour (page Installation).'], 503);
+        }
+        $monFoyer = foyer_de($moi['id']);
+        try {
+            en_transaction(fn() => garde_changement($corps, $moi, $monFoyer));
+        } catch (PDOException $ex) {
+            throw $ex;
+        } catch (RuntimeException $ex) {
+            repondre(['erreur' => $ex->getMessage()], 400);
+        }
+        repondre(['etat' => garde_etat($moi)]);
+
     case 'courses':
     case 'courses-recettes':
     case 'courses-recette':
@@ -344,7 +359,7 @@ switch ($action) {
             $ids = is_array($corps['ids'] ?? null) ? array_slice(array_unique(array_map('intval', $corps['ids'])), 0, 100) : [];
             $recettes = array_filter(array_map(fn($id) => recette_charger($id, $moi), $ids));
             $etat = courses_etat($moi);
-            repondre(['recettes' => array_values(array_map('courses_recette', $recettes)), 'listes' => $etat['listes'], 'maison' => $etat['maison']]);
+            repondre(['recettes' => array_values(array_map('courses_recette', $recettes)), 'listes' => $etat['listes'], 'maison' => $etat['maison'], 'garde' => $etat['garde']]);
         }
         $changements = is_array($corps['changements'] ?? null) ? $corps['changements'] : [];
         if (count($changements) > 1000) {

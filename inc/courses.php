@@ -15,6 +15,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/planning.php';
 require_once __DIR__ . '/cave.php';
 require_once __DIR__ . '/reserves.php';
+require_once __DIR__ . '/garde-manger.php';
 
 const MM_RAYONS = ['legumes', 'viande', 'poisson', 'cremerie', 'pain', 'conserve', 'sale', 'sucre', 'boisson', 'surgele', 'maison', 'autre'];
 const MM_ICONES_LISTE = ['panier', 'tente', 'sapin', 'gateau'];
@@ -107,7 +108,7 @@ function foyer_autres(int $foyerId): array
 /**
  * Fait entrer quelqu'un dans mon foyer. Refusé s'il en partage déjà un autre.
  * Ses listes personnelles le suivent : sa liste « Courses » se fond dans celle du foyer.
- * Ses repas prévus, ses vins et ses congélateurs aussi (voir planning_demenager, cave_demenager et reserves_demenager).
+ * Ses repas prévus, ses vins, ses congélateurs et son garde-manger aussi (voir planning_demenager, cave_demenager, reserves_demenager et garde_demenager).
  */
 function foyer_ajouter(array $moi, int $autreId): bool
 {
@@ -143,6 +144,7 @@ function foyer_ajouter(array $moi, int $autreId): bool
         planning_demenager($sien, $monFoyer);
         cave_demenager($sien, $monFoyer);
         reserves_demenager($sien, $monFoyer);
+        garde_demenager($sien, $monFoyer);
         bdd()->prepare('UPDATE ' . table('foyers_membres') . ' SET foyer_id = ?, depuis_le = ? WHERE utilisateur_id = ?')
             ->execute([$monFoyer, maintenant(), $autreId]);
         // Un membre désactivé peut encore y être rattaché : dans ce cas, on garde l'ancien foyer pour lui
@@ -155,7 +157,7 @@ function foyer_ajouter(array $moi, int $autreId): bool
     });
 }
 
-/** Quitte un foyer partagé : les listes, le planning, la cave et le congélateur y restent, on repart avec les siens, vides. */
+/** Quitte un foyer partagé : les listes, le planning, la cave, le congélateur et le garde-manger y restent, on repart avec les siens, vides. */
 function foyer_quitter(array $moi): bool
 {
     if (count(foyer_membres(foyer_de($moi['id']))) < 2) {
@@ -209,6 +211,8 @@ function courses_etat(array $moi): array
         'ordre'   => rayons_ordonner(json_decode($foyer['ordre'], true)),
         'memoire' => (object) $memoire,
         'habitues' => $habitues,
+        // Produits suivis dans le garde-manger : nom simplifié => état
+        'garde'   => (object) garde_etats($f),
     ];
     return $etat + ['version' => md5(json_encode($etat)), 'quand' => (int) (microtime(true) * 1000)];
 }
@@ -290,6 +294,9 @@ function courses_changement(array $c, array $moi, int $f): void
             if ($ids) {
                 // À faire avant de cocher : seules les lignes qui changent vraiment comptent
                 courses_retenir($ids, !empty($c['p']), $f);
+                $st = bdd()->prepare("SELECT nom FROM $tG WHERE uid IN ($marques) AND $ici AND pris <> ?");
+                $st->execute([...$ids, $f, empty($c['p']) ? 0 : 1]);
+                garde_achat($st->fetchAll(PDO::FETCH_COLUMN), !empty($c['p']), $f);
                 bdd()->prepare("UPDATE $tG SET pris = ? WHERE uid IN ($marques) AND $ici")->execute([empty($c['p']) ? 0 : 1, ...$ids, $f]);
             }
             return;

@@ -58,6 +58,7 @@
         if (!vise.has(x.id) || x.p === c.p) return;
         x.p = c.p;
         if (!x.r) retenir(E, x);
+        if (x.p && E.garde[cle(x.n)]) E.garde[cle(x.n)] = 'plein';
       }); return;
       case 'renommer': E.lignes.forEach((x) => {
         if (!vise.has(x.id)) return;
@@ -79,6 +80,7 @@
     E = JSON.parse(JSON.stringify(serveur));
     // État gardé dans le téléphone avant l'arrivée de ces nouveautés
     E.habitues = E.habitues || [];
+    E.garde = E.garde || {};
     Object.keys(C.RAYONS).forEach((r) => { if (!E.ordre.includes(r)) E.ordre.push(r); });
     file.forEach((c) => appliquer(E, c));
     if (!E.listes.some((l) => l.id === liste)) liste = E.listes[0].id;
@@ -411,7 +413,7 @@
   const choisirRecette = async (id) => {
     let r;
     try { r = (await appeler('courses-recette', { id })).recette; } catch (e) { sansReseau(e); return; }
-    C.fenetreRecette({ recette: r, listes: E.listes, liste, maison: E.maison, autre: ouvrirRecettes, ajouter: (l, lignes) => {
+    C.fenetreRecette({ recette: r, listes: E.listes, liste, maison: E.maison, garde: E.garde, autre: ouvrirRecettes, ajouter: (l, lignes) => {
       liste = l;
       changer(...lignes);
       dire(r.titre + ' : ' + pluriel(lignes.length, 'article ajouté.', 'articles ajoutés.'));
