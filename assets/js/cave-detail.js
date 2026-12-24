@@ -57,7 +57,7 @@ window.mmDetail = async (boite, depart, pret, panne) => {
         trait('train', 'transportation', classe('rail'), '#9b8f98', selon(9, 0.6, 15, 2), { des: 9, pointilles: [4, 2] }),
         trait('petites-bord', 'transportation', petites, '#d8bea6', selon(11, 1, 14, 5, 17, 16), { des: 12 }),
         trait('moyennes-bord', 'transportation', moyennes, '#dfa24d', selon(8, 1, 12, 4, 17, 20), { des: 8 }),
-        trait('grandes-bord', 'transportation', grandes, '#d9643f', selon(7, 1.6, 12, 6, 17, 26)),
+        trait('grandes-bord', 'transportation', grandes, '#d9643f', selon(6, 0.9, 7, 1.6, 12, 6, 17, 26)),
         trait('petites', 'transportation', petites, '#ffffff', selon(11, 0.5, 14, 3.5, 17, 13), { des: 11 }),
         trait('moyennes', 'transportation', moyennes, '#ffe29a', selon(8, 0.5, 12, 2.6, 17, 17), { des: 9 }),
         trait('grandes', 'transportation', grandes, '#ffb27a', selon(7, 0.6, 12, 4, 17, 22), { des: 8 }),
@@ -68,7 +68,7 @@ window.mmDetail = async (boite, depart, pret, panne) => {
         ecrit('sommet', 'mountain_peak', classe('peak', 'volcano'), 13, '#7a4a2b', { des: 10, pose: { 'text-field': ['format', '▲ ', { 'font-scale': 0.7 }, nom, {}, ['case', ['has', 'ele'], ['concat', '\n', ['to-string', ['get', 'ele']], ' m'], ''], { 'font-scale': 0.85 }] } }),
         ecrit('hameau', 'place', classe('hamlet', 'suburb', 'quarter', 'neighbourhood', 'isolated_dwelling'), selon(11, 13, 15, 16), '#6b574b', { des: 11.5, pose: eviter }),
         ecrit('village', 'place', classe('village'), selon(8, 13, 14, 19), '#4a372d', { des: 8, pose: eviter }),
-        ecrit('bourg', 'place', classe('town'), selon(7, 14, 14, 23), '#3b2a22', { des: 7, pose: eviter }),
+        ecrit('bourg', 'place', classe('town'), selon(7, 14, 14, 23), '#3b2a22', { des: 6, pose: eviter }),
         ecrit('grande-ville', 'place', classe('city'), selon(7, 17, 13, 27), '#2a1d17', { graisse: 'SemiBold', jusqu: 14, pose: eviter }),
         // Rien à voir : elles réservent la place des pastilles, que dessine cave-carte.js
         { id: 'pastilles', type: 'symbol', source: 'pastilles', layout: { 'icon-image': 'place', 'icon-allow-overlap': true } },
