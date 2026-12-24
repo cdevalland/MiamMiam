@@ -276,7 +276,15 @@ Pas dans la sauvegarde : `config.php` (mot de passe de la base, à refaire avec
 `config.sample.php`), ni les connexions en cours et les accès des IA (chacun se reconnecte par
 mail et relie de nouveau Claude ou Mistral).
 
-**Restaurer** (remplace **tout** ce que contient la base) :
+**Restaurer depuis MiamMiam** : même page, « Restaurer une sauvegarde ». Le site montre ce que
+contient le fichier avant de demander confirmation, remet les photos absentes du serveur (sans en
+effacer), puis remplace toute la base. La base d'avant est mise de côté dans
+`inc/avant-restauration.sql.gz` (dossier interdit depuis le web) : elle est remise toute seule si la
+restauration échoue, et un bouton permet d'y revenir ensuite.
+
+**Restaurer à la main**, si le site ne marche plus (remplace **tout** ce que contient la base).
+Pour revenir à la base mise de côté, récupérer `inc/avant-restauration.sql.gz` avec FileZilla et
+l'importer à l'étape 3 à la place de `miammiam.sql`.
 
 1. Si le site marche encore, télécharger d'abord une sauvegarde de l'état actuel.
 2. Décompresser le fichier `miammiam-….zip` sur l'ordinateur.
@@ -335,3 +343,4 @@ mail et relie de nouveau Claude ou Mistral).
 | 23/12/2026 | Étape 17 de la base : adresse des vignerons sur la carte de la cave (colonnes `situe`, `lon` et `lat` dans `mm_vins_contacts`), trouvée par le service de l'IGN (`data.geopf.fr`). **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 23/12/2026 | Étape 18 de la base : garde-manger du foyer (table `mm_garde_manger`), page `garde-manger.php`, liens avec les courses, les recettes et le planning. **Après la fusion, ouvrir `installation.php` et mettre à jour les tables.** |
 | 24/12/2026 | Page `sauvegarde.php` (Réglages > Administration > Sauvegarde) : télécharger la base et les photos, rappel sur l'accueil des administrateurs après 3 mois. Rien à faire sur le serveur. |
+| 24/12/2026 | Bouton « Restaurer » dans la page Sauvegarde (`inc/restauration.php`), avec retour possible à la base d'avant. Rien à faire sur le serveur. |

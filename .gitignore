@@ -4,6 +4,10 @@ config.php
 # Photos des recettes : elles vivent sur le serveur
 photos/
 
+# Restauration d'une sauvegarde : fichiers de travail, seulement sur le serveur
+inc/restauration.zip
+inc/avant-restauration.sql.gz*
+
 # Fichiers système
 .DS_Store
 Thumbs.db
