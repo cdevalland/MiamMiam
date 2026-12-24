@@ -27,7 +27,8 @@
   const VUES = { france: [306, 376, 356], europe: [330, 430, 640] };
   const LOIN = 760; // largeur la plus grande
   const pres = () => (detail === false ? 9 : 0.35); // largeur la plus petite : 30 km, ou 1 km avec la carte détaillée
-  const DETAIL = 7; // zoom (celui d'OpenStreetMap) à partir duquel la carte détaillée prend le relais
+  const DETAIL = 6; // zoom (celui d'OpenStreetMap) à partir duquel la carte détaillée prend le relais : le 3e cran de molette
+  const AVANCE = 0.6; // elle se prépare un peu avant, pour être prête à ce moment-là
 
   // Noms de régions, vus de loin seulement
   const REGIONS = [['Bordeaux', -0.5, 45.4], ['Loire', 0.4, 47.75], ['Bourgogne', 4.2, 47.65], ['Rhône', 4.3, 44.95], ['Provence', 6.4, 44.3], ['Languedoc', 2.9, 43.55], ['Alsace', 7.1, 48.85], ['Champagne', 4.2, 48.35],
@@ -168,13 +169,14 @@
     carte.setAttribute('viewBox', boite);
     const z = zoom();
     const loin = z < DETAIL;
-    if (z > DETAIL - 1 && detail === null) { if (loin) chargerOutil().catch(() => {}); else lancerDetail(); }
+    const bientot = z >= DETAIL - AVANCE;
+    if (z >= DETAIL - 1 && detail === null) { if (bientot) lancerDetail(); else chargerOutil().catch(() => {}); }
     monde.classList.toggle('monde--pres', net && !loin);
     if (!net || z < DETAIL + 2) $('fond').setAttribute('viewBox', boite); // plus près, la carte détaillée le cache
     document.querySelectorAll('[data-vue]').forEach((b) => b.setAttribute('aria-pressed', String(VUES[b.dataset.vue].every((n, i) => n === vue[i]))));
 
     const groupes = grouper();
-    if (!loin && detail && detail.placer) detail.placer(centre(), groupes.map((g) => lonLat(g.x, g.y)));
+    if (bientot && detail && detail.placer) detail.placer(centre(), groupes.map((g) => lonLat(g.x, g.y)));
     const pris = groupes.map((g) => { const r = (rayon(g.n) + 5) * u; return [g.x - r, g.y - r, g.x + r, g.y + r]; });
     const libre = (b) => { if (pris.some((p) => p[0] < b[2] && p[2] > b[0] && p[1] < b[3] && p[3] > b[1])) return false; pris.push(b); return true; };
     const dedans = (x, y) => x > x0 && x < x0 + l && y > y0 && y < y0 + h;
