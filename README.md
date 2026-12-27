@@ -84,9 +84,7 @@ d'emploi et des exemples de phrases sont dans les Réglages du site.
 - Un administrateur peut télécharger une sauvegarde complète (base et photos) et la restaurer
   depuis les Réglages.
 
-Le détail, étape par étape, est dans [installation.md](installation.md). Il décrit
-l'installation d'origine : pour en faire une autre, il faut adapter `config.php`, `RewriteBase`
-dans `.htaccess` et `server-dir` dans `.github/workflows/deploy.yml`.
+Pour installer MiamMiam chez soi, suivre le guide pas à pas : [installation.md](installation.md).
 
 ## Crédits
 

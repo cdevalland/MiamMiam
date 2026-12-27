@@ -8,6 +8,10 @@ photos/
 inc/restauration.zip
 inc/avant-restauration.sql.gz*
 
+# Notes personnelles et sauvegardes téléchargées : jamais dans Git
+*-prive.md
+/miammiam-*.zip
+
 # Fichiers système
 .DS_Store
 Thumbs.db
