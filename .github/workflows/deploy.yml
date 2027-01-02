@@ -1,19 +1,22 @@
-# Envoi automatique du site MiamMiam sur l'hébergement OVH, par FTP.
+# Envoi automatique du site MiamMiam sur son hébergement, par FTP.
 #
 # Se lance à chaque push (donc à chaque fusion de pull request) sur main,
 # ou à la main depuis l'onglet « Actions » de GitHub.
 #
-# RÈGLE IMPÉRATIVE : sur le serveur, on n'écrit QUE dans cmath/MiamMiam/
-# (chemin complet /home/devallt/cmath/MiamMiam). Le compte FTP est le compte
-# principal, dont la racine est /home/devallt : server-dir ci-dessous est donc
-# relatif à cette racine. Ne jamais modifier server-dir sans relire cette règle.
+# Quatre secrets sont à créer dans Settings > Secrets and variables > Actions :
+# FTP_SERVER, FTP_USERNAME, FTP_PASSWORD et FTP_DOSSIER (voir installation.md).
+#
+# RÈGLE IMPÉRATIVE : sur le serveur, on n'écrit QUE dans FTP_DOSSIER, le dossier
+# du site vu depuis la racine du compte FTP. L'étape « Vérifier le dossier »
+# arrête tout si ce secret est absent ou douteux : sans elle, l'envoi se ferait
+# à la racine du compte. Ne jamais la retirer.
 #
 # Suppressions : l'action ne supprime que des fichiers qu'elle a elle-même
-# envoyés lors d'un déploiement précédent (liste gardée dans
-# cmath/MiamMiam/.ftp-deploy-sync-state.json), et uniquement dans server-dir.
+# envoyés lors d'un déploiement précédent (liste gardée sur le serveur dans
+# .ftp-deploy-sync-state.json), et uniquement dans ce dossier.
 # L'option dangerous-clean-slate reste désactivée.
 
-name: Déploiement sur OVH
+name: Déploiement du site
 
 on:
   push:
@@ -21,7 +24,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploiement-ovh
+  group: deploiement
   cancel-in-progress: false
 
 permissions:
@@ -31,20 +34,33 @@ jobs:
   deployer:
     runs-on: ubuntu-latest
     steps:
+      - name: Vérifier le dossier
+        env:
+          DOSSIER: ${{ secrets.FTP_DOSSIER }}
+          # Le dernier dossier de FTP_DOSSIER doit porter ce nom (majuscules indifférentes)
+          NOM_ATTENDU: MiamMiam
+        run: |
+          refuser() { echo "::error::$1 Rien n'a été envoyé."; exit 1; }
+          [ -n "$DOSSIER" ] || refuser "Le secret FTP_DOSSIER n'existe pas encore."
+          [[ "$DOSSIER" =~ ^([A-Za-z0-9_-][A-Za-z0-9._-]*/)+$ ]] \
+            || refuser "FTP_DOSSIER doit ressembler à www/MiamMiam/ : pas de barre au début, une barre à la fin, sans espace."
+          nom="$(basename "$DOSSIER")"
+          [ "${nom,,}" = "${NOM_ATTENDU,,}" ] \
+            || refuser "Le dernier dossier de FTP_DOSSIER ne s'appelle pas $NOM_ATTENDU."
+
       - name: Récupérer le code
         uses: actions/checkout@v4
 
-      - name: Envoyer par FTP dans cmath/MiamMiam/
+      - name: Envoyer par FTP dans le dossier du site
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          # FTP simple : l'hébergement OVH Perso refuse le FTPS
-          # (« 500 This security scheme is not implemented », 21/12/2026).
+          # FTP simple, car certains hébergements mutualisés refusent le FTPS
           protocol: ftp
           local-dir: ./
-          server-dir: cmath/MiamMiam/
+          server-dir: ${{ secrets.FTP_DOSSIER }}
           dangerous-clean-slate: false
           # Jamais envoyé ni supprimé sur le serveur :
           exclude: |

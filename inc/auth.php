@@ -137,8 +137,16 @@ function demander_connexion(string $mail): ?array
     return envoyer_mail($mail, $sujet, $texte);
 }
 
+/** Adresse d'où partent les mails : celle de config.php, sinon miammiam@ le domaine du site (sans www). */
+function mail_expediteur(): string
+{
+    global $mm_config;
+    return (string) ($mm_config['mail_expediteur']
+        ?? 'miammiam@' . preg_replace('/^www\./i', '', (string) parse_url(url_site(), PHP_URL_HOST)));
+}
+
 /**
- * Envoie un mail texte depuis l'adresse de config.php (miammiam@cmath.xyz par défaut).
+ * Envoie un mail texte depuis l'adresse de mail_expediteur().
  * En mode test (config « mail_test » => true, jamais sur le serveur), le mail n'est pas
  * envoyé mais renvoyé pour être affiché à l'écran.
  */
@@ -148,7 +156,7 @@ function envoyer_mail(string $a, string $sujet, string $texte): ?array
     if (!empty($mm_config['mail_test'])) {
         return ['a' => $a, 'sujet' => $sujet, 'texte' => $texte];
     }
-    $exp = (string) ($mm_config['mail_expediteur'] ?? 'miammiam@cmath.xyz');
+    $exp = mail_expediteur();
     $entetes = [
         'From'                      => 'MiamMiam <' . $exp . '>',
         'Reply-To'                  => $exp,

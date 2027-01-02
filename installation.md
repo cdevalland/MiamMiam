@@ -69,9 +69,9 @@ return [
 ];
 ```
 
-- Dans le modèle, la ligne `mail_expediteur` est désactivée par `//` : enlève ces deux barres.
-  **Cette ligne est indispensable**, avec une adresse de ton propre domaine. Sinon, les mails
-  partent au nom d'un domaine qui n'est pas le tien et risquent d'être refusés.
+- Dans le modèle, la ligne `mail_expediteur` est désactivée par `//`. Sans elle, les mails partent de
+  `miammiam@` suivi du domaine de ton site. Pour une autre adresse, enlève ces deux barres et
+  indique-la, toujours avec ton propre domaine.
 - `config.php` contient un mot de passe : ne le partage pas et ne le mets jamais dans Git
   (`.gitignore` l'écarte déjà).
 
@@ -151,13 +151,14 @@ Le fichier `.github/workflows/deploy.yml` envoie le site par FTP à chaque modif
 `main`. Pour t'en servir :
 
 1. Fais une copie (*fork*) du dépôt sur ton compte GitHub, et mets-y ta ligne `RewriteBase`.
-2. Dans `deploy.yml`, remplace **`server-dir`** par le dossier de ton site, vu depuis la racine de ton
-   compte FTP, avec une barre oblique à la fin (par exemple `www/cuisine/`). Relis bien cette valeur :
-   c'est là que les fichiers seront écrits.
-3. Dans ce même fichier, `protocol: ftp` envoie le mot de passe sans le chiffrer. Si ton hébergeur
+2. Dans *Settings > Secrets and variables > Actions* de ta copie, crée quatre secrets :
+   `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` et **`FTP_DOSSIER`**. Ce dernier est le dossier de ton
+   site, vu depuis la racine de ton compte FTP, avec une barre oblique à la fin (par exemple
+   `www/MiamMiam/`). Relis bien cette valeur : c'est là que les fichiers seront écrits.
+3. Par sécurité, l'envoi est refusé si ce dossier ne s'appelle pas `MiamMiam`. Si le tien porte un
+   autre nom, indique-le dans `deploy.yml`, à la ligne `NOM_ATTENDU`.
+4. Dans ce même fichier, `protocol: ftp` envoie le mot de passe sans le chiffrer. Si ton hébergeur
    accepte le FTPS, écris plutôt `protocol: ftps`.
-4. Dans *Settings > Secrets and variables > Actions* de ta copie, crée trois secrets :
-   `FTP_SERVER`, `FTP_USERNAME` et `FTP_PASSWORD`.
 5. Dans l'onglet *Actions*, active les workflows, puis lance celui du déploiement avec
    *Run workflow*.
 
