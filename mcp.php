@@ -11,6 +11,7 @@ require __DIR__ . '/inc/courses.php';
 require __DIR__ . '/inc/oauth.php';
 require __DIR__ . '/inc/connecteur.php';
 require __DIR__ . '/inc/connecteur-cave.php';
+require __DIR__ . '/inc/connecteur-courses.php';
 
 const MM_VERSIONS_MCP = ['2025-11-25', '2025-06-18', '2025-03-26'];
 

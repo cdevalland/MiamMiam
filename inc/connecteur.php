@@ -1,7 +1,7 @@
 <?php
 /*
  * Ce que Claude peut faire dans MiamMiam : les outils du connecteur (voir mcp.php).
- * Ceux de la cave sont dans inc/connecteur-cave.php.
+ * Ceux de la cave sont dans inc/connecteur-cave.php, celui des courses dans inc/connecteur-courses.php.
  * Chaque outil agit avec les droits du membre qui a autorisé Claude.
  */
 
@@ -11,7 +11,7 @@ declare(strict_types=1);
 function consignes_claude(): string
 {
     return <<<'TXT'
-        MiamMiam est le carnet de recettes et la cave à vin d'une famille francophone.
+        MiamMiam est le carnet de recettes, la liste de courses et la cave à vin d'une famille francophone.
 
         RECETTES. La personne photographie une page de livre de cuisine (ou donne un texte, un document) et tu crées
         la recette avec creer_recette.
@@ -55,6 +55,14 @@ function consignes_claude(): string
           Avec l'accord de la personne, mets-les dans « contact » d'ajouter_vins. Reprends le nom exact d'un vendeur déjà connu.
         - « Que boire avec… ? » : appelle chercher_vins sans recherche pour voir toute la cave, puis conseille un ou deux vins
           en stock, plutôt ceux « à boire vite ». Ne propose que des vins de la cave, sauf si on te demande autre chose.
+
+        COURSES. lire_courses donne ce qui reste à prendre. Tu peux seulement lire la liste : pour ajouter, cocher ou supprimer
+        un article, la personne passe par la page Courses.
+        - Si la personne veut remplir le panier d'un magasin et que tu as un outil de ce magasin : lis la liste, cherche les produits,
+          puis montre les produits choisis, les quantités et les prix, et ATTENDS son accord avant de remplir le panier.
+          Sans outil de ce magasin, dis-le simplement.
+        - Les quantités viennent souvent de recettes : pour « 3 c. à soupe d'huile », il faut une bouteille. En cas de doute
+          sur un produit ou un format, demande. Ne passe jamais la commande et ne paie jamais à sa place.
         TXT;
 }
 
@@ -114,6 +122,7 @@ function outils_claude(): array
             'annotations' => $lecture,
         ],
         ...outils_cave(),
+        ...outils_courses(),
     ];
 }
 
@@ -129,6 +138,7 @@ function outil_executer(string $nom, array $args, array $moi): string
         'ajouter_vins'      => outil_ajouter_vins($args, $moi),
         'ranger_bouteilles' => outil_ranger_bouteilles($args, $moi),
         'sortir_bouteilles' => outil_sortir_bouteilles($args, $moi),
+        'lire_courses'      => outil_lire_courses($args, $moi),
     };
 }
 

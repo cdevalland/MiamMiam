@@ -1,7 +1,7 @@
 <?php
 /*
  * Exemples de phrases à donner à l'IA, affichés dans les Réglages (paragraphe Connecteur IA).
- * N'y mettre que ce que les outils du connecteur savent faire (inc/connecteur.php et inc/connecteur-cave.php).
+ * N'y mettre que ce que les outils du connecteur savent faire (inc/connecteur.php, inc/connecteur-cave.php et inc/connecteur-courses.php).
  */
 
 declare(strict_types=1);
@@ -27,6 +27,13 @@ function exemples_ia(): array
             'exemples' => [
                 ['', 'Est-ce que j\'ai déjà une recette de gratin dauphinois dans MiamMiam ?', ''],
                 ['', 'Quelles recettes de MiamMiam utilisent des courgettes et du chèvre ?', ''],
+            ],
+        ],
+        'Lire la liste de courses' => [
+            'aide' => 'L\'IA lit ce qui reste à prendre. Elle ne peut ni ajouter, ni cocher, ni supprimer un article.',
+            'exemples' => [
+                ['', 'Que reste-t-il à acheter dans ma liste de courses MiamMiam ?', ''],
+                ['', 'Lis ma liste Camping dans MiamMiam et dis-moi ce que j\'ai pu oublier.', ''],
             ],
         ],
         'Ajouter des vins à la cave' => [

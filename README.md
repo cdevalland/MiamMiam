@@ -60,8 +60,9 @@ s'installer sur l'écran d'accueil comme une application.
 
 Un connecteur, facultatif, relie MiamMiam à Claude ou à Mistral. On photographie une page de
 livre de cuisine ou l'étiquette d'une bouteille, et l'IA crée la recette ou la fiche du vin.
-On peut aussi lui demander où est rangé un vin, ou lequel ouvrir avec le plat du soir. Le mode
-d'emploi et des exemples de phrases sont dans les Réglages du site.
+On peut aussi lui demander où est rangé un vin, lequel ouvrir avec le plat du soir, ou ce qui
+reste à prendre dans la liste de courses. Le mode d'emploi et des exemples de phrases sont dans
+les Réglages du site.
 
 ## Qui voit quoi
 
