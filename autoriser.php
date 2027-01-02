@@ -79,7 +79,8 @@ debut_page(['titre' => 'Connecteur IA', 'retour' => './']);
       <li>créer des recettes dans tes recettes ;</li>
       <li>chercher parmi les recettes que tu peux voir ;</li>
       <li>lire la liste des libellés ;</li>
-      <li>lire la cave de ton foyer, y ajouter des vins et noter les bouteilles sorties.</li>
+      <li>lire la cave de ton foyer, y ajouter des vins et noter les bouteilles sorties ;</li>
+      <li>lire les listes de courses de ton foyer, sans les changer.</li>
     </ul>
     <p class="petit">Il ne pourra ni modifier ni supprimer une recette, ni supprimer un vin. Tu peux couper cette connexion
       à tout moment dans Réglages. Tu vas revenir sur <strong><?= e((string) parse_url($redirection, PHP_URL_HOST)) ?></strong>.</p>

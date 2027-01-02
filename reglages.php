@@ -155,7 +155,8 @@ debut_page(['titre' => 'Réglages', 'retour' => './']);
   <section class="carte-blanche carte-blanche--gauche" id="ia">
     <h2>Connecteur IA</h2>
     <p>Photographie une page de livre dans Claude ou Mistral, et demande-lui de créer la recette
-      dans MiamMiam. L'étiquette d'une bouteille ou une facture de vin ? Il l'ajoute à la <a class="lien" href="cave.php">cave</a>. Il faut ton propre compte chez l'un des deux.</p>
+      dans MiamMiam. L'étiquette d'une bouteille ou une facture de vin ? Il l'ajoute à la <a class="lien" href="cave.php">cave</a>.
+      Il peut aussi lire ta <a class="lien" href="courses.php">liste de courses</a>. Il faut ton propre compte chez l'un des deux.</p>
     <?php if ($relies === null): ?>
       <p class="petit">Disponible dès que la base de MiamMiam aura été mise à jour (page Installation).</p>
     <?php else: ?>
