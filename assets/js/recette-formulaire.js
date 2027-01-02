@@ -1,6 +1,6 @@
 // MiamMiam — formulaire d'une recette (les photos et l'alerte de sortie servent aussi au formulaire d'un vin)
 // - photos : choisies, collées depuis le presse-papier ou rognées, elles sont réduites
-//   dans le navigateur avant l'envoi (plus rapide, et le serveur OVH refuse les fichiers
+//   dans le navigateur avant l'envoi (plus rapide, et le serveur refuse les fichiers
 //   trop lourds), avec un aperçu ;
 // - filtre la liste des recettes liées.
 
